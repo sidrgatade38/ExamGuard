@@ -21,6 +21,7 @@ const { Resend } = require('resend');
 const config = require('../config');
 const { supabase } = require('../config/supabase');
 const auditLogService = require('./auditLogService');
+const institutionService = require('./institutionService');
 
 // In-memory cache for idempotency (prevents rapid duplicate email dispatch)
 const recentEmailHashes = new Map();
@@ -64,6 +65,7 @@ function renderEmailTemplate({
   status = null,
   comments = null,
   timestamp = null,
+  institution = null,
 }) {
   const allDetails = [...details];
 
@@ -115,9 +117,23 @@ function renderEmailTemplate({
           <!-- Header -->
           <tr>
             <td style="background-color: #0f172a; padding: 26px 24px; text-align: center; border-bottom: 4px solid #2563eb;">
+              ${
+                institution?.logo_url
+                  ? `<div style="margin-bottom: 14px; text-align: center;">
+                      <img src="${escapeHtml(institution.logo_url)}" alt="${escapeHtml(institution.college_name || 'College Logo')}" style="max-height: 52px; max-width: 160px; display: inline-block; object-fit: contain; vertical-align: middle;" />
+                    </div>`
+                  : ''
+              }
+              ${
+                institution?.college_name
+                  ? `<div style="margin: 0 0 6px 0; color: #94a3b8; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">
+                      ${escapeHtml(institution.college_name)}
+                    </div>`
+                  : ''
+              }
               <h1 style="margin: 0; color: #ffffff; font-size: 24px; font-weight: 800; letter-spacing: -0.5px;">ExamGuard</h1>
               <p style="margin: 6px 0 0 0; color: #94a3b8; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">
-                Department of Computer Engineering • Examination Cell
+                Department of Computer Engineering • ${escapeHtml(institution?.examination_cell_name || 'Examination Cell')}
               </p>
             </td>
           </tr>
@@ -168,9 +184,30 @@ function renderEmailTemplate({
 
           <!-- Footer -->
           <tr>
-            <td style="background-color: #f8fafc; padding: 18px 24px; text-align: center; border-top: 1px solid #e2e8f0; font-size: 11px; color: #64748b; line-height: 1.5;">
-              This is an automated institutional notification from <strong>ExamGuard</strong>.<br>
-              Department of Computer Engineering • Strictly Confidential &copy; ${new Date().getFullYear()}
+            <td style="background-color: #f8fafc; padding: 18px 24px; text-align: center; border-top: 1px solid #e2e8f0; font-size: 11px; color: #64748b; line-height: 1.6;">
+              ${
+                institution?.college_name
+                  ? `<strong>${escapeHtml(institution.college_name)}</strong><br>`
+                  : ''
+              }
+              Department of Computer Engineering • ${escapeHtml(institution?.examination_cell_name || 'Examination Cell')}
+              ${
+                institution?.examination_cell_email || institution?.examination_cell_phone || institution?.college_website
+                  ? `<br><span style="color: #475569;">${[
+                      institution.examination_cell_email ? `Email: ${escapeHtml(institution.examination_cell_email)}` : '',
+                      institution.examination_cell_phone ? `Phone: ${escapeHtml(institution.examination_cell_phone)}` : '',
+                      institution.college_website ? `<a href="${escapeHtml(institution.college_website)}" style="color: #2563eb; text-decoration: none;">${escapeHtml(institution.college_website)}</a>` : '',
+                    ].filter(Boolean).join(' • ')}</span>`
+                  : ''
+              }
+              ${
+                institution?.institutional_footer
+                  ? `<div style="margin-top: 8px; font-size: 11px; color: #94a3b8;">${escapeHtml(institution.institutional_footer)}</div>`
+                  : ''
+              }
+              <div style="margin-top: 8px; color: #94a3b8;">
+                This is an automated institutional notification from <strong>ExamGuard</strong>. Strictly Confidential &copy; ${new Date().getFullYear()}
+              </div>
             </td>
           </tr>
 
@@ -196,11 +233,13 @@ function renderPlainTextTemplate({
   examDateTime = null,
   status = null,
   comments = null,
+  institution = null,
 }) {
+  const collegeHeader = institution?.college_name ? `${institution.college_name.toUpperCase()}\n` : '';
   const lines = [
     '==============================================================',
-    'EXAMGUARD - SECURE EXAMINATION QUESTION PAPER SYSTEM',
-    'Department of Computer Engineering • Examination Cell',
+    `${collegeHeader}EXAMGUARD - SECURE EXAMINATION QUESTION PAPER SYSTEM`,
+    `Department of Computer Engineering • ${institution?.examination_cell_name || 'Examination Cell'}`,
     '==============================================================',
     '',
     `EVENT: ${eventType}`,
@@ -301,6 +340,13 @@ async function sendExamGuardEmail({
   const apiKey = (config.resend?.apiKey || process.env.RESEND_API_KEY || '').trim();
   const fromEmail = (config.resend?.fromEmail || process.env.RESEND_FROM_EMAIL || 'ExamGuard <onboarding@resend.dev>').trim();
 
+  let institution = null;
+  try {
+    institution = await institutionService.getActiveSettings();
+  } catch (_) {
+    institution = institutionService.DEFAULT_INSTITUTION_SETTINGS;
+  }
+
   const templateParams = {
     title: title || subject,
     recipientName,
@@ -314,6 +360,7 @@ async function sendExamGuardEmail({
     status,
     comments,
     timestamp: new Date().toUTCString(),
+    institution,
   };
 
   const htmlContent = renderEmailTemplate(templateParams);

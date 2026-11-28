@@ -9,6 +9,8 @@ import {
   X,
   ChevronRight,
 } from 'lucide-react';
+import { useInstitutionBranding } from '../context/InstitutionBrandingContext';
+import InstitutionLogo from './InstitutionLogo';
 
 /**
  * AppHeader — Unified, Modern Academic Navigation System
@@ -33,6 +35,7 @@ export default function AppHeader({
   profileData,
   extraRightAction,
 }) {
+  const { branding } = useInstitutionBranding();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Close mobile drawer on resize to desktop
@@ -75,14 +78,18 @@ export default function AppHeader({
           {/* 1. Left: Brand & Department Identification */}
           <div style={styles.brandWrapper}>
             <div style={styles.brandIconSquircle}>
-              <ShieldCheck size={20} color="#2563eb" strokeWidth={2.2} />
+              <InstitutionLogo maxHeight={26} maxWidth={44} size={20} fallbackColor="#2563eb" />
             </div>
             <div style={styles.brandTextGroup}>
               <div style={styles.brandTitleRow}>
                 <span style={styles.brandTitle}>ExamGuard</span>
                 <span style={styles.deptBadge}>COMPUTER ENGG</span>
               </div>
-              <span style={styles.brandTagline}>Secure Question Paper Management System</span>
+              <span style={styles.brandTagline}>
+                {branding?.college_name
+                  ? `${branding.college_short_name ? `${branding.college_short_name} • ` : ''}${branding.college_name}`
+                  : 'Secure Question Paper Management System'}
+              </span>
             </div>
           </div>
 
@@ -226,16 +233,16 @@ export default function AppHeader({
           >
             {/* Drawer Header */}
             <div style={styles.drawerHeader}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <div style={styles.brandIconSquircleSmall}>
-                  <ShieldCheck size={16} color="#2563eb" strokeWidth={2.2} />
+                  <InstitutionLogo maxHeight={22} maxWidth={32} size={16} fallbackColor="#2563eb" />
                 </div>
                 <div>
                   <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#0f172a' }}>
                     ExamGuard
                   </div>
                   <div style={{ fontSize: '0.65rem', fontWeight: 600, color: '#64748b' }}>
-                    COMP. ENGINEERING
+                    {branding?.college_short_name || 'COMP. ENGINEERING'}
                   </div>
                 </div>
               </div>

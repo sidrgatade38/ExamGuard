@@ -33,6 +33,7 @@ import {
   Plus,
   Trash2,
   Edit,
+  Building2,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import auditLogService from '../services/auditLogService';
@@ -40,6 +41,7 @@ import adminService from '../services/adminService';
 import academicService from '../services/academicService';
 import AppHeader from '../components/AppHeader';
 import AlgorithmFlowDiagram from '../components/AlgorithmFlowDiagram';
+import InstitutionSettings from '../components/InstitutionSettings';
 
 export default function AdminHome() {
   const { user, logout } = useAuth();
@@ -628,6 +630,11 @@ export default function AdminHome() {
       id: 'academic',
       label: 'Academic & Paper Config',
       icon: BookOpen,
+    },
+    {
+      id: 'institution',
+      label: 'Institution Settings',
+      icon: Building2,
     },
   ], [usersList]);
 
@@ -1603,6 +1610,11 @@ export default function AdminHome() {
               )}
             </section>
           </div>
+        )}
+
+        {/* Institution Settings Tab (Module 28) */}
+        {activeTab === 'institution' && (
+          <InstitutionSettings />
         )}
       </main>
 

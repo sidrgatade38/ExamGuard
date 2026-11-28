@@ -13,11 +13,13 @@ const blueprintRoutes = require('./blueprintRoutes');
 const questionPaperGeneratorRoutes = require('./questionPaperGeneratorRoutes');
 const academicMasterRoutes = require('./academicMasterRoutes');
 const webhookRoutes = require('./webhookRoutes');
+const institutionRoutes = require('./institutionRoutes');
 
 const router = express.Router();
 
 // Mount API routes
 router.use('/', healthRoutes);
+router.use('/institution', institutionRoutes);
 router.use('/auth', authRoutes);
 router.use('/rbac', rbacRoutes);
 router.use('/question-papers', questionPaperRoutes);

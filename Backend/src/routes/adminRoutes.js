@@ -9,6 +9,8 @@ const express = require('express');
 const { authenticateToken } = require('../middleware/authMiddleware');
 const { authorizeRoles } = require('../middleware/roleMiddleware');
 const adminController = require('../controllers/adminController');
+const institutionController = require('../controllers/institutionController');
+const { handleLogoUpload } = require('../middleware/logoUploadMiddleware');
 
 const router = express.Router();
 
@@ -46,5 +48,14 @@ router.get('/roles', adminController.getRoles);
 // Question Paper review & approval workflow
 router.get('/question-papers', adminController.getQuestionPapers);
 router.post('/question-papers/:id/approval', adminController.approveQuestionPaper);
+
+// ============================================================================
+// Institutional Branding & College Configuration Routes (Module 28)
+// ============================================================================
+router.get('/institution/settings', institutionController.getAdminSettings);
+router.put('/institution/settings', institutionController.updateAdminSettings);
+router.post('/institution/logo', handleLogoUpload, institutionController.uploadLogo);
+router.delete('/institution/logo', institutionController.removeLogo);
+router.post('/institution/reset-branding', institutionController.restoreDefaultBranding);
 
 module.exports = router;

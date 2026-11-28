@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { InstitutionBrandingProvider } from './context/InstitutionBrandingContext';
 import RoleRoute from './components/RoleRoute';
 import Login from './pages/Login';
 import Unauthorized from './pages/Unauthorized';
@@ -49,49 +50,51 @@ function RootRedirect() {
 export default function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <Routes>
-          {/* Public Authentication Route */}
-          <Route path="/login" element={<Login />} />
+      <InstitutionBrandingProvider>
+        <AuthProvider>
+          <Routes>
+            {/* Public Authentication Route */}
+            <Route path="/login" element={<Login />} />
 
-          {/* Access Denied Feedback Route */}
-          <Route path="/unauthorized" element={<Unauthorized />} />
+            {/* Access Denied Feedback Route */}
+            <Route path="/unauthorized" element={<Unauthorized />} />
 
-          {/* Role-Protected Routes */}
-          <Route
-            path="/admin"
-            element={
-              <RoleRoute allowedRoles={['ADMIN']}>
-                <AdminHome />
-              </RoleRoute>
-            }
-          />
+            {/* Role-Protected Routes */}
+            <Route
+              path="/admin"
+              element={
+                <RoleRoute allowedRoles={['ADMIN']}>
+                  <AdminHome />
+                </RoleRoute>
+              }
+            />
 
-          <Route
-            path="/teacher"
-            element={
-              <RoleRoute allowedRoles={['TEACHER']}>
-                <TeacherHome />
-              </RoleRoute>
-            }
-          />
+            <Route
+              path="/teacher"
+              element={
+                <RoleRoute allowedRoles={['TEACHER']}>
+                  <TeacherHome />
+                </RoleRoute>
+              }
+            />
 
-          <Route
-            path="/exam-coordinator"
-            element={
-              <RoleRoute allowedRoles={['EXAM_COORDINATOR']}>
-                <ExamCoordinatorHome />
-              </RoleRoute>
-            }
-          />
+            <Route
+              path="/exam-coordinator"
+              element={
+                <RoleRoute allowedRoles={['EXAM_COORDINATOR']}>
+                  <ExamCoordinatorHome />
+                </RoleRoute>
+              }
+            />
 
-          {/* Default Route */}
-          <Route path="/" element={<RootRedirect />} />
+            {/* Default Route */}
+            <Route path="/" element={<RootRedirect />} />
 
-          {/* Catch-all Fallback */}
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </AuthProvider>
+            {/* Catch-all Fallback */}
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </AuthProvider>
+      </InstitutionBrandingProvider>
     </BrowserRouter>
   );
 }

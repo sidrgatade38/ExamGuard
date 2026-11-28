@@ -13,6 +13,7 @@ const questionBankService = require('./questionBankService');
 const blueprintService = require('./blueprintService');
 const pdfRendererService = require('./pdfRendererService');
 const questionPaperService = require('./questionPaperService');
+const institutionService = require('./institutionService');
 const auditLogService = require('./auditLogService');
 const notificationService = require('./notificationService');
 
@@ -685,10 +686,36 @@ async function approveAndSubmitSet({
   const metadata = snapshot.metadata || {};
   const sections = snapshot.sections || [];
 
-  // 1. Render in-memory University-style Examination Paper PDF
+  // 0. Fetch active institutional branding snapshot
+  let activeInstitution = null;
+  let brandingSnapshot = null;
+  try {
+    activeInstitution = await institutionService.getActiveSettings();
+    if (activeInstitution) {
+      brandingSnapshot = {
+        institution_settings_id: activeInstitution.id || null,
+        college_name: activeInstitution.college_name || '',
+        college_short_name: activeInstitution.college_short_name || '',
+        education_society_name: activeInstitution.education_society_name || '',
+        affiliated_university: activeInstitution.affiliated_university || '',
+        institute_code: activeInstitution.institute_code || '',
+        department_name: activeInstitution.department_name || 'Department of Computer Engineering',
+        logo_storage_path: activeInstitution.logo_storage_path || null,
+        logo_version: activeInstitution.logo_version || 1,
+        formatted_address: activeInstitution.formatted_address || '',
+        paper_header_preferences: activeInstitution.paper_header_preferences || {},
+        configuration_version: activeInstitution.configuration_version || 1,
+      };
+    }
+  } catch (instErr) {
+    console.warn('[QuestionPaperGenerator] Could not load active institution settings:', instErr.message);
+  }
+
+  // 1. Render in-memory University-style Examination Paper PDF with active branding
   const pdfBuffer = await pdfRendererService.renderQuestionPaperPDF({
     metadata,
     sections,
+    institution: activeInstitution,
   });
 
   // 2. Validate PDF buffer integrity
@@ -729,6 +756,9 @@ async function approveAndSubmitSet({
     assignedToUserId,
     file: filePayload,
     sanitizedFileName: originalFileName,
+    institutionSettingsId: activeInstitution?.id || null,
+    brandingSnapshot,
+    configurationVersion: activeInstitution?.configuration_version || 1,
   });
 
   // 5. Update set approval state

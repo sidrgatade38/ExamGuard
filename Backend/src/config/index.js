@@ -23,6 +23,7 @@ const config = {
   jwtSecret: process.env.JWT_SECRET || '',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '1h',
   storageBucket: process.env.STORAGE_BUCKET || 'examguard-storage',
+  brandingBucket: process.env.BRANDING_STORAGE_BUCKET || 'examguard-branding',
   maxQuestionPaperSizeMb: parseInt(process.env.MAX_QUESTION_PAPER_SIZE_MB, 10) || 10,
   allowedOrigins: process.env.ALLOWED_ORIGINS || '',
   trustProxy: process.env.TRUST_PROXY === 'true' || process.env.TRUST_PROXY === '1',

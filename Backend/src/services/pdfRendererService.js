@@ -1,17 +1,27 @@
 /**
- * ExamGuard - University Examination Paper PDF Rendering Service (Module 18)
+ * ExamGuard - University Examination Paper PDF Rendering Service (Module 18 & 28)
  *
  * Renders an approved question paper structure snapshot into a standardized,
  * publication-grade university examination PDF buffer matching the official
  * reference paper format (e.g. May_Jun_2022.pdf).
  *
- * Security & Integrity:
- * - Plaintext buffer is produced strictly in-memory.
- * - Resulting buffer is forwarded directly to encryptionService and private Supabase storage.
- * - No plaintext copies are ever saved to unencrypted temporary files or public storage.
+ * Dynamic Institutional Branding (Module 28):
+ * - Integrates centralized institutional branding, official college logo,
+ *   educational society, college name, university affiliation, and college address.
+ * - Embeds college logo directly into the PDF buffer (offline compatible).
+ * - Preserves aspect ratio without stretching, cropping, or overlapping text.
+ * - Respects paper header preferences (show/hide toggles, logo alignment, text alignment).
+ * - Configurable institutional footer text.
+ * - Department of Computer Engineering scope strictly preserved.
  */
 
 const PDFDocument = require('pdfkit');
+const config = require('../config');
+const { supabase } = require('../config/supabase');
+const institutionService = require('./institutionService');
+
+// In-memory logo buffer cache to eliminate repetitive storage downloads
+const logoBufferCache = new Map();
 
 /**
  * Formats duration in hours into human-readable university format.
@@ -29,21 +39,92 @@ function formatDuration(hours) {
 }
 
 /**
- * Renders an approved paper structure snapshot into a PDF Buffer.
+ * Downloads or retrieves cached logo binary buffer for offline PDF embedding.
+ */
+async function resolveLogoBuffer(institution) {
+  if (!institution) return null;
+
+  // Direct buffer supplied
+  if (Buffer.isBuffer(institution.logo_buffer)) {
+    return institution.logo_buffer;
+  }
+
+  // Base64 data URI supplied
+  if (typeof institution.logo_data_url === 'string' && institution.logo_data_url.startsWith('data:image')) {
+    const parts = institution.logo_data_url.split(',');
+    if (parts.length > 1) {
+      return Buffer.from(parts[1], 'base64');
+    }
+  }
+
+  // Supabase Storage path
+  const storagePath = institution.logo_storage_path;
+  if (!storagePath) return null;
+
+  if (logoBufferCache.has(storagePath)) {
+    return logoBufferCache.get(storagePath);
+  }
+
+  try {
+    const bucket = config.brandingBucket || 'examguard-branding';
+    const { data, error } = await supabase.storage.from(bucket).download(storagePath);
+    if (!error && data) {
+      let buffer = null;
+      if (Buffer.isBuffer(data)) {
+        buffer = data;
+      } else if (typeof data.arrayBuffer === 'function') {
+        const ab = await data.arrayBuffer();
+        buffer = Buffer.isBuffer(ab) ? ab : Buffer.from(ab);
+      }
+      if (buffer && buffer.length > 0) {
+        logoBufferCache.set(storagePath, buffer);
+        return buffer;
+      }
+    }
+  } catch (err) {
+    console.warn('[PDFRenderer] Could not download logo asset for PDF embedding:', err.message);
+  }
+
+  return null;
+}
+
+/**
+ * Renders an approved paper structure snapshot into a standardized PDF Buffer.
  *
  * @param {Object} options
  * @param {Object} options.metadata - Examination metadata (title, subject, course, semester, pattern, subjectCode, durationHours, totalMarks, instructions, setCode)
  * @param {Array} options.sections - Array of question groups/OR pairs with numbered questions & subquestions
+ * @param {Object} [options.institution] - Optional institutional branding snapshot (or loaded live from DB)
  * @returns {Promise<Buffer>}
  */
-function renderQuestionPaperPDF(options = {}) {
+async function renderQuestionPaperPDF(options = {}) {
+  const metadata = options.metadata || options || {};
+  const sections = options.sections || [];
+
+  // Resolve institutional branding configuration
+  let institution = options.institution || options.branding;
+  if (!institution) {
+    try {
+      institution = await institutionService.getActiveSettings();
+    } catch (_) {
+      institution = institutionService.DEFAULT_INSTITUTION_SETTINGS;
+    }
+  }
+
+  const headerPrefs = institution?.paper_header_preferences || {};
+  const formattedAddress = institutionService.formatInstitutionalAddress(institution);
+
+  // Download/resolve logo buffer if logo is enabled
+  let logoBuffer = null;
+  if (headerPrefs.showCollegeLogo !== false && (institution?.logo_storage_path || institution?.logo_buffer || institution?.logo_data_url)) {
+    logoBuffer = await resolveLogoBuffer(institution);
+  }
+
   return new Promise((resolve, reject) => {
     try {
-      const metadata = options.metadata || options || {};
-      const sections = options.sections || [];
       const doc = new PDFDocument({
         size: 'A4',
-        margins: { top: 40, bottom: 40, left: 45, right: 45 },
+        margins: { top: 36, bottom: 36, left: 45, right: 45 },
         bufferPages: true,
       });
 
@@ -58,16 +139,15 @@ function renderQuestionPaperPDF(options = {}) {
       const contentWidth = rightMargin - leftMargin;
 
       // -------------------------------------------------------------
-      // HEADER SECTION (University Paper Reference Format)
+      // TOP HEADER ROW (Total Questions, Set Code, Seat Box)
       // -------------------------------------------------------------
-
-      // Top row: Total questions, set indicator & Seat Number box
-      doc.fontSize(9).font('Helvetica');
-      doc.text(`Total No. of Questions : ${countTotalQuestions(sections)}]`, leftMargin, 40);
+      const topY = 36;
+      doc.fontSize(8.5).font('Helvetica');
+      doc.text(`Total No. of Questions : ${countTotalQuestions(sections)}]`, leftMargin, topY + 4);
 
       const setCodeText = metadata.setCode ? `[${metadata.setCode}]` : '';
       if (setCodeText) {
-        doc.font('Helvetica-Bold').text(setCodeText, leftMargin + 170, 40);
+        doc.font('Helvetica-Bold').fontSize(10).text(setCodeText, leftMargin + 160, topY + 3);
         doc.font('Helvetica');
       }
 
@@ -75,50 +155,142 @@ function renderQuestionPaperPDF(options = {}) {
       const seatBoxWidth = 140;
       const seatBoxHeight = 22;
       const seatBoxX = rightMargin - seatBoxWidth;
-      const seatBoxY = 36;
+      const seatBoxY = topY;
       doc.rect(seatBoxX, seatBoxY, seatBoxWidth, seatBoxHeight).stroke();
       doc.fontSize(8).text('SEAT No. :', seatBoxX + 6, seatBoxY + 6);
 
-      doc.moveDown(1.5);
+      doc.y = topY + seatBoxHeight + 8;
 
-      // Subcode identifier
-      const subjectCode = metadata.subjectCode || metadata.code || 'EXAM-2026';
-      doc.fontSize(9).font('Helvetica-Bold').text(`[${subjectCode}]`, leftMargin, 65);
+      // -------------------------------------------------------------
+      // DYNAMIC INSTITUTIONAL BRANDING HEADER
+      // -------------------------------------------------------------
+      const headerAlign = headerPrefs.headerAlignment === 'left' ? 'left' : 'center';
+      const logoAlign = headerPrefs.logoAlignment === 'center' ? 'center' : 'left';
 
-      // Department (Strict Module 1 Requirement)
-      doc.fontSize(10).font('Helvetica-Bold').text('DEPARTMENT OF COMPUTER ENGINEERING', { align: 'center' });
+      // 1. College Logo (if enabled and buffer present)
+      if (headerPrefs.showCollegeLogo !== false && logoBuffer) {
+        try {
+          const maxLogoW = 60;
+          const maxLogoH = 42;
+          let logoX = leftMargin;
+          if (logoAlign === 'center') {
+            logoX = leftMargin + (contentWidth - maxLogoW) / 2;
+          }
 
-      // Course / Degree
+          doc.image(logoBuffer, logoX, doc.y, {
+            fit: [maxLogoW, maxLogoH],
+            align: logoAlign,
+          });
+
+          if (logoAlign === 'center') {
+            doc.y = doc.y + maxLogoH + 4;
+          } else {
+            // Left aligned logo: leave space and continue
+            doc.y = Math.max(doc.y, doc.y + maxLogoH * 0.4);
+          }
+        } catch (imgErr) {
+          console.warn('[PDFRenderer] Failed to render logo image in PDF:', imgErr.message);
+        }
+      }
+
+      // 2. Educational Society Name (if enabled & present)
+      if (headerPrefs.showEducationSociety !== false && institution?.education_society_name && String(institution.education_society_name).trim()) {
+        doc.fontSize(9).font('Helvetica').text(String(institution.education_society_name).trim(), {
+          width: contentWidth,
+          align: headerAlign,
+        });
+        doc.moveDown(0.2);
+      }
+
+      // 3. Official College Full Name (if enabled & present)
+      if (headerPrefs.showCollegeName !== false && institution?.college_name && String(institution.college_name).trim()) {
+        doc.fontSize(12).font('Helvetica-Bold').text(String(institution.college_name).trim().toUpperCase(), {
+          width: contentWidth,
+          align: headerAlign,
+        });
+        doc.moveDown(0.25);
+      }
+
+      // 4. College Address (if enabled & present)
+      if (headerPrefs.showCollegeAddress !== false && formattedAddress && formattedAddress.trim()) {
+        doc.fontSize(8.5).font('Helvetica').text(formattedAddress, {
+          width: contentWidth,
+          align: headerAlign,
+        });
+        doc.moveDown(0.2);
+      }
+
+      // 5. Affiliated University & Institute Code
+      const hasUniversity = headerPrefs.showAffiliatedUniversity !== false && institution?.affiliated_university && String(institution.affiliated_university).trim();
+      const hasInstCode = headerPrefs.showInstituteCode !== false && institution?.institute_code && String(institution.institute_code).trim();
+
+      if (hasUniversity && hasInstCode) {
+        doc.fontSize(8.5).font('Helvetica-Oblique').text(
+          `Affiliated to ${String(institution.affiliated_university).trim()} | College Code: [${String(institution.institute_code).trim()}]`,
+          { width: contentWidth, align: headerAlign }
+        );
+        doc.moveDown(0.25);
+      } else if (hasUniversity) {
+        doc.fontSize(8.5).font('Helvetica-Oblique').text(
+          `Affiliated to ${String(institution.affiliated_university).trim()}`,
+          { width: contentWidth, align: headerAlign }
+        );
+        doc.moveDown(0.25);
+      } else if (hasInstCode) {
+        doc.fontSize(8.5).font('Helvetica').text(
+          `College Code: [${String(institution.institute_code).trim()}]`,
+          { width: contentWidth, align: headerAlign }
+        );
+        doc.moveDown(0.25);
+      }
+
+      // 6. Department Name (Strict Module 1 Invariant)
+      if (headerPrefs.showDepartmentName !== false) {
+        doc.fontSize(10.5).font('Helvetica-Bold').text('DEPARTMENT OF COMPUTER ENGINEERING', {
+          width: contentWidth,
+          align: 'center',
+        });
+        doc.moveDown(0.2);
+      }
+
+      // 7. Course / Degree
       const course = metadata.course || 'T.E. (Computer Engineering)';
-      doc.fontSize(11).font('Helvetica-Bold').text(course, { align: 'center' });
+      doc.fontSize(11).font('Helvetica-Bold').text(course, { width: contentWidth, align: 'center' });
+      doc.moveDown(0.2);
 
-      // Subject Name (Uppercase bold)
+      // 8. Subject Name (Uppercase bold)
       const subjectTitle = (metadata.subject || metadata.title || 'EXAMINATION').toUpperCase();
-      doc.fontSize(13).font('Helvetica-Bold').text(subjectTitle, { align: 'center' });
+      doc.fontSize(12.5).font('Helvetica-Bold').text(subjectTitle, { width: contentWidth, align: 'center' });
+      doc.moveDown(0.2);
 
-      // Academic Pattern & Semester
+      // 9. Academic Pattern & Semester
       const patternText = `(${metadata.academicPattern || '2019 Pattern'}) (${metadata.semester || 'Semester - I'})`;
-      doc.fontSize(10).font('Helvetica').text(patternText, { align: 'center' });
+      doc.fontSize(9.5).font('Helvetica').text(patternText, { width: contentWidth, align: 'center' });
 
       doc.moveDown(0.5);
 
-      // Time & Max Marks line
+      // -------------------------------------------------------------
+      // SUBCODE, TIME & MAX MARKS ROW
+      // -------------------------------------------------------------
+      const subjectCode = metadata.subjectCode || metadata.code || 'EXAM-2026';
       const durationStr = formatDuration(metadata.durationHours || 2.5);
       const marksStr = `[Max. Marks : ${metadata.totalMarks || 70}`;
-      const timeStr = `Time : ${durationStr}]`;
+      const timeStr = `[${subjectCode}]   Time : ${durationStr}]`;
 
       const currentY = doc.y;
-      doc.fontSize(10).font('Helvetica-Bold').text(timeStr, leftMargin, currentY);
-      doc.text(marksStr, rightMargin - 120, currentY, { width: 120, align: 'right' });
+      doc.fontSize(9.5).font('Helvetica-Bold').text(timeStr, leftMargin, currentY);
+      doc.text(marksStr, rightMargin - 130, currentY, { width: 130, align: 'right' });
 
-      doc.moveDown(0.8);
+      doc.moveDown(0.7);
 
       // Horizontal divider
       doc.moveTo(leftMargin, doc.y).lineTo(rightMargin, doc.y).lineWidth(0.75).stroke();
-      doc.moveDown(0.5);
+      doc.moveDown(0.4);
 
-      // Instructions block
-      doc.fontSize(9).font('Helvetica-Bold').text('Instructions to the candidates:', leftMargin);
+      // -------------------------------------------------------------
+      // INSTRUCTIONS BLOCK
+      // -------------------------------------------------------------
+      doc.fontSize(8.5).font('Helvetica-Bold').text('Instructions to the candidates:', leftMargin);
       doc.font('Helvetica');
 
       const instructions = Array.isArray(metadata.instructions) && metadata.instructions.length > 0
@@ -134,18 +306,16 @@ function renderQuestionPaperPDF(options = {}) {
         doc.fontSize(8.5).text(`${idx + 1})  ${inst}`, leftMargin + 10, doc.y + 1);
       });
 
-      doc.moveDown(0.5);
+      doc.moveDown(0.4);
       doc.moveTo(leftMargin, doc.y).lineTo(rightMargin, doc.y).lineWidth(0.75).stroke();
-      doc.moveDown(1);
+      doc.moveDown(0.8);
 
       // -------------------------------------------------------------
       // QUESTIONS BODY (Alternative Pairs & Subquestions)
       // -------------------------------------------------------------
-
       (sections || []).forEach((section, sIdx) => {
-        // Group Header or Unit notice (optional)
         if (sIdx > 0) {
-          doc.moveDown(0.8);
+          doc.moveDown(0.7);
         }
 
         // Primary Question (e.g. Q1, Q3, Q5, Q7)
@@ -155,10 +325,9 @@ function renderQuestionPaperPDF(options = {}) {
 
         // Alternative Question (e.g. Q2, Q4, Q6, Q8) with OR separator
         if (section.alternativeQuestion) {
-          doc.moveDown(0.6);
-          // Centered bold "OR" separator
+          doc.moveDown(0.5);
           doc.fontSize(10).font('Helvetica-Bold').text('OR', { align: 'center' });
-          doc.moveDown(0.6);
+          doc.moveDown(0.5);
           renderQuestionItem(doc, section.alternativeQuestion, leftMargin, rightMargin, contentWidth);
         }
       });
@@ -167,25 +336,27 @@ function renderQuestionPaperPDF(options = {}) {
       // FOOTER & PAGE NUMBERING (Applied to all buffered pages)
       // -------------------------------------------------------------
       const totalPages = doc.bufferedPageRange().count;
+      const customFooter = (headerPrefs.institutionalFooterText && String(headerPrefs.institutionalFooterText).trim()) ||
+        (institution?.institutional_footer && String(institution.institutional_footer).trim()) ||
+        'ExamGuard Secure Question Paper Management System | Confidential';
+
       for (let i = 0; i < totalPages; i++) {
         doc.switchToPage(i);
         // Bottom page count
-        doc.fontSize(8).font('Helvetica')
-          .text(
-            `Page ${i + 1} of ${totalPages}`,
-            leftMargin,
-            doc.page.height - 30,
-            { width: contentWidth, align: 'center' }
-          );
+        doc.fontSize(8).font('Helvetica').text(
+          `Page ${i + 1} of ${totalPages}`,
+          leftMargin,
+          doc.page.height - 28,
+          { width: contentWidth, align: 'center' }
+        );
 
-        // Security watermark text
-        doc.fontSize(7).font('Helvetica')
-          .text(
-            'ExamGuard Secure Question Paper Management System | Confidential',
-            leftMargin,
-            doc.page.height - 22,
-            { width: contentWidth, align: 'center' }
-          );
+        // Institutional Security Footer
+        doc.fontSize(7).font('Helvetica').text(
+          customFooter,
+          leftMargin,
+          doc.page.height - 19,
+          { width: contentWidth, align: 'center' }
+        );
       }
 
       doc.end();
@@ -210,7 +381,6 @@ function countTotalQuestions(sections) {
 
 /**
  * Renders an optional diagram/image for a question or subquestion.
- * Handles base64 data URIs or file paths safely, preventing page overflow and text overlap.
  */
 function renderOptionalImage(doc, imageSource, leftMargin, contentWidth) {
   if (!imageSource) return;
@@ -228,10 +398,9 @@ function renderOptionalImage(doc, imageSource, leftMargin, contentWidth) {
     }
 
     if (imgBuffer && imgBuffer.length > 0) {
-      const maxImgWidth = Math.min(300, contentWidth - 40);
-      const estHeight = 140;
+      const maxImgWidth = Math.min(280, contentWidth - 40);
+      const estHeight = 130;
 
-      // Ensure room on current page or start a new page
       if (doc.y + estHeight > doc.page.height - 45) {
         doc.addPage();
       }
@@ -239,7 +408,7 @@ function renderOptionalImage(doc, imageSource, leftMargin, contentWidth) {
       doc.moveDown(0.3);
       const posX = leftMargin + 25;
       doc.image(imgBuffer, posX, doc.y, {
-        fit: [maxImgWidth, 160],
+        fit: [maxImgWidth, 150],
         align: 'center',
       });
       doc.moveDown(0.5);
@@ -256,7 +425,6 @@ function renderQuestionItem(doc, question, leftMargin, rightMargin, contentWidth
   const qNum = question.questionNumber || question.qNum || 1;
   const qPrefix = `Q${qNum})`;
 
-  // If question has subquestions (e.g. a, b)
   if (Array.isArray(question.subquestions) && question.subquestions.length > 0) {
     question.subquestions.forEach((sub, subIdx) => {
       const subPart = sub.part || sub.subPart || (subIdx === 0 ? 'a' : 'b');
@@ -264,8 +432,6 @@ function renderQuestionItem(doc, question, leftMargin, rightMargin, contentWidth
       const marksText = `[${sub.marks}]`;
 
       const startY = doc.y;
-
-      // Reserve right column for marks (40pt)
       const textWidth = contentWidth - 45;
 
       doc.fontSize(9.5).font('Helvetica');
@@ -274,14 +440,11 @@ function renderQuestionItem(doc, question, leftMargin, rightMargin, contentWidth
         align: 'left',
       });
 
-      // Place marks in square brackets aligned to the right margin
-      doc.fontSize(9.5).font('Helvetica-Bold')
-        .text(marksText, rightMargin - 40, startY, {
-          width: 40,
-          align: 'right',
-        });
+      doc.fontSize(9.5).font('Helvetica-Bold').text(marksText, rightMargin - 40, startY, {
+        width: 40,
+        align: 'right',
+      });
 
-      // Render image attached to subquestion if present
       if (sub.image || sub.imageData || sub.imageUrl) {
         renderOptionalImage(doc, sub.image || sub.imageData || sub.imageUrl, leftMargin, contentWidth);
       }
@@ -289,25 +452,21 @@ function renderQuestionItem(doc, question, leftMargin, rightMargin, contentWidth
       doc.moveDown(0.4);
     });
   } else {
-    // Single standalone question text
     const text = question.text || question.question_text || '';
     const marksText = `[${question.marks || 0}]`;
     const startY = doc.y;
     const textWidth = contentWidth - 45;
 
-    doc.fontSize(9.5).font('Helvetica')
-      .text(`${qPrefix}  ${text}`, leftMargin, startY, {
-        width: textWidth,
-        align: 'left',
-      });
+    doc.fontSize(9.5).font('Helvetica').text(`${qPrefix}  ${text}`, leftMargin, startY, {
+      width: textWidth,
+      align: 'left',
+    });
 
-    doc.fontSize(9.5).font('Helvetica-Bold')
-      .text(marksText, rightMargin - 40, startY, {
-        width: 40,
-        align: 'right',
-      });
+    doc.fontSize(9.5).font('Helvetica-Bold').text(marksText, rightMargin - 40, startY, {
+      width: 40,
+      align: 'right',
+    });
 
-    // Render image attached to question if present
     if (question.image || question.imageData || question.imageUrl || question.diagram) {
       renderOptionalImage(doc, question.image || question.imageData || question.imageUrl || question.diagram, leftMargin, contentWidth);
     }

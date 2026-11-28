@@ -1,10 +1,13 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useInstitutionBranding } from '../context/InstitutionBrandingContext';
+import InstitutionLogo from '../components/InstitutionLogo';
 import { ShieldCheck, User, Award, CheckCircle, LogOut } from 'lucide-react';
 
 export default function Home() {
   const { user, logout } = useAuth();
+  const { branding } = useInstitutionBranding();
   const navigate = useNavigate();
 
   const handleLogout = () => {
@@ -17,8 +20,13 @@ export default function Home() {
       <div style={styles.card}>
         <div style={styles.header}>
           <div style={styles.logoIcon}>
-            <ShieldCheck size={36} color="#2563eb" />
+            <InstitutionLogo maxHeight={42} maxWidth={90} size={36} fallbackColor="#2563eb" />
           </div>
+          {branding?.college_name && (
+            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.4px', marginTop: '6px', marginBottom: '2px' }}>
+              {branding.college_name}
+            </div>
+          )}
           <h1 style={styles.title}>ExamGuard</h1>
           <p style={styles.subtitle}>Authentication Status Verification (Module 3)</p>
         </div>

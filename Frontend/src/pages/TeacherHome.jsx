@@ -41,9 +41,11 @@ import QuestionPaperGeneratorWizard from '../components/QuestionPaperGeneratorWi
 import DeletePaperModal from '../components/DeletePaperModal';
 import AlgorithmFlowDiagram from '../components/AlgorithmFlowDiagram';
 import AppHeader from '../components/AppHeader';
+import { useInstitutionBranding } from '../context/InstitutionBrandingContext';
 
 export default function TeacherHome() {
   const { user, logout } = useAuth();
+  const { branding } = useInstitutionBranding();
   const navigate = useNavigate();
 
   // Mobile navigation drawer toggle
@@ -735,6 +737,19 @@ export default function TeacherHome() {
             >
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.4rem' }}>
+                  {branding?.college_name && (
+                    <span
+                      style={{
+                        fontSize: '0.75rem',
+                        fontWeight: 700,
+                        color: 'var(--color-text-muted)',
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.4px',
+                      }}
+                    >
+                      {branding.college_short_name || branding.college_name} •
+                    </span>
+                  )}
                   <span
                     style={{
                       fontSize: '0.75rem',

@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
 import { useNavigate, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useInstitutionBranding } from '../context/InstitutionBrandingContext';
 import authService from '../services/authService';
+import InstitutionLogo from '../components/InstitutionLogo';
 import { ShieldCheck, Mail, Lock, User, Phone, Building, AlertCircle, CheckCircle2, Loader2, UserPlus, LogIn } from 'lucide-react';
 
 export default function Login() {
   const { user, login, isAuthenticated, loading: authLoading } = useAuth();
+  const { branding } = useInstitutionBranding();
   const navigate = useNavigate();
 
   const [mode, setMode] = useState('login'); // 'login' | 'register'
@@ -130,8 +133,13 @@ export default function Login() {
       <div style={styles.card}>
         <div style={styles.header}>
           <div style={styles.logoIcon}>
-            <ShieldCheck size={32} color="#2563eb" />
+            <InstitutionLogo maxHeight={46} maxWidth={90} size={32} fallbackColor="#2563eb" />
           </div>
+          {branding?.college_name && (
+            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginTop: '6px', marginBottom: '2px' }}>
+              {branding.college_name}
+            </div>
+          )}
           <h1 style={styles.title}>ExamGuard</h1>
           <p style={styles.subtitle}>Secure Question Paper Management System</p>
           <div style={styles.badge}>

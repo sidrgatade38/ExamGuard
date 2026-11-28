@@ -102,6 +102,9 @@ async function submitQuestionPaper({
   assignedToUserId,
   file,
   sanitizedFileName,
+  institutionSettingsId,
+  brandingSnapshot,
+  configurationVersion,
 }) {
   // 1. Validate required fields
   const missing = [];
@@ -193,29 +196,47 @@ async function submitQuestionPaper({
   let createdSignature = null;
 
   try {
-    const { data: paperData, error: paperError } = await supabase
+    const paperPayload = {
+      id: questionPaperId,
+      title: title.trim(),
+      subject: subject.trim(),
+      semester: semester.trim(),
+      academic_year: academicYear.trim(),
+      exam_type: examType.trim(),
+      exam_date: examDate,
+      teacher_id: teacherId,
+      file_name: finalFileName,
+      storage_path: storagePath,
+      file_size: encryptionResult.encryptedSize,
+      mime_type: 'application/pdf',
+      status: 'SUBMITTED',
+      submitted_at: submittedAt,
+      scheduled_delivery_date: scheduledDeliveryDate,
+    };
+
+    if (institutionSettingsId) paperPayload.institution_settings_id = institutionSettingsId;
+    if (brandingSnapshot) paperPayload.branding_snapshot = brandingSnapshot;
+    if (configurationVersion) paperPayload.configuration_version = configurationVersion;
+
+    let { data: paperData, error: paperError } = await supabase
       .from('question_papers')
-      .insert([
-        {
-          id: questionPaperId,
-          title: title.trim(),
-          subject: subject.trim(),
-          semester: semester.trim(),
-          academic_year: academicYear.trim(),
-          exam_type: examType.trim(),
-          exam_date: examDate,
-          teacher_id: teacherId,
-          file_name: finalFileName,
-          storage_path: storagePath,
-          file_size: encryptionResult.encryptedSize,
-          mime_type: 'application/pdf',
-          status: 'SUBMITTED',
-          submitted_at: submittedAt,
-          scheduled_delivery_date: scheduledDeliveryDate,
-        },
-      ])
+      .insert([paperPayload])
       .select('*')
       .single();
+
+    // If branding columns not yet present in target database schema, retry without them
+    if (paperError && (paperError.message?.includes('institution_settings_id') || paperError.message?.includes('branding_snapshot'))) {
+      delete paperPayload.institution_settings_id;
+      delete paperPayload.branding_snapshot;
+      delete paperPayload.configuration_version;
+      const retryResult = await supabase
+        .from('question_papers')
+        .insert([paperPayload])
+        .select('*')
+        .single();
+      paperData = retryResult.data;
+      paperError = retryResult.error;
+    }
 
     if (paperError || !paperData) {
       console.error('[QuestionPaperService] Database insert failed for question_papers:', paperError?.message);

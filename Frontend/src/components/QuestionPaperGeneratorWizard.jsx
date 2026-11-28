@@ -40,8 +40,11 @@ import {
   Settings,
   RotateCcw,
 } from 'lucide-react';
+import { useInstitutionBranding } from '../context/InstitutionBrandingContext';
+import QuestionPaperHeaderPreview from './QuestionPaperHeaderPreview';
 
 export default function QuestionPaperGeneratorWizard({ initialDraft = null, recipients = [], onSuccess, onCancel }) {
+  const { branding } = useInstitutionBranding();
   // Wizard Step: 1 (Exam Details & Blueprint) -> 2 (Question Bank) -> 3 (Feasibility) -> 4 (Validation & Sets) -> 5 (Submit)
   const [step, setStep] = useState(initialDraft?.step || 1);
 
@@ -3141,26 +3144,22 @@ export default function QuestionPaperGeneratorWizard({ initialDraft = null, reci
                     WebkitOverflowScrolling: 'touch',
                   }}
                 >
-                  <div style={{ backgroundColor: '#f8fafc', padding: '12px 16px', borderRadius: '8px', border: '1px solid #e2e8f0', marginBottom: '18px', display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#334155', flexWrap: 'wrap', gap: '8px' }}>
-                    <div><strong>Subject Code:</strong> {blueprint.subjectCode}</div>
-                    <div><strong>Duration:</strong> {blueprint.durationHours} Hours</div>
-                    <div><strong>Total Marks:</strong> {blueprint.totalMarks} Marks</div>
-                    <div><strong>Active Set:</strong> {activeSet.setCode}</div>
+                  {/* Official Institutional Header Preview */}
+                  <div style={{ marginBottom: '20px' }}>
+                    <QuestionPaperHeaderPreview
+                      settings={branding}
+                      subject={blueprint.subject || 'EXAMINATION'}
+                      course={blueprint.course || 'T.E. (Computer Engineering)'}
+                      subjectCode={blueprint.subjectCode || '310241'}
+                      semester={blueprint.semester || 'Semester - I'}
+                      academicPattern={blueprint.pattern || blueprint.academicPattern || '2019 Pattern'}
+                      duration={`${blueprint.durationHours || 2.5} Hours`}
+                      totalMarks={blueprint.totalMarks || 70}
+                      setCode={activeSet.setCode}
+                      totalQuestions={(activeSet.paperStructureSnapshot?.sections || []).length * 2 || 8}
+                      compact={true}
+                    />
                   </div>
-
-                <div style={{ marginBottom: '18px', fontSize: '12px', color: '#475569' }}>
-                  <strong>Instructions to Candidates:</strong>
-                  <ol style={{ margin: '4px 0 0 0', paddingLeft: '20px' }}>
-                    {(blueprint.instructions || [
-                      'Answer Q1 or Q2, Q3 or Q4, Q5 or Q6, Q7 or Q8.',
-                      'Neat diagrams must be drawn wherever necessary.',
-                      'Figures to the right indicate full marks.',
-                      'Assume suitable data if necessary.',
-                    ]).map((ins, i) => (
-                      <li key={i}>{ins}</li>
-                    ))}
-                  </ol>
-                </div>
 
                 <div style={{ borderTop: '1px dashed #cbd5e1', paddingTop: '16px' }}>
                   {(activeSet.paperStructureSnapshot?.sections || []).map((sec, idx) => (
