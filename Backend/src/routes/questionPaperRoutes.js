@@ -55,11 +55,11 @@ router.get(
   getMyPapers
 );
 
-// GET /api/question-papers/assigned - List question papers assigned to authenticated faculty member (TEACHER only)
+// GET /api/question-papers/assigned - List question papers assigned to authenticated faculty member (TEACHER or EXAM_COORDINATOR)
 router.get(
   '/assigned',
   authenticateToken,
-  authorizeRoles('TEACHER'),
+  authorizeRoles('TEACHER', 'EXAM_COORDINATOR'),
   getAssignedPapers
 );
 

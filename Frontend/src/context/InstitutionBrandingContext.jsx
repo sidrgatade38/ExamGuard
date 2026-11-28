@@ -44,12 +44,30 @@ const InstitutionBrandingContext = createContext({
 });
 
 const BROADCAST_CHANNEL_NAME = 'examguard_branding_sync';
+const CACHE_STORAGE_KEY = 'examguard_cached_branding';
+const REVALIDATION_THROTTLE_MS = 300000; // 5 minutes minimum between automatic tab-switch revalidations
+
+// Read cached branding from localStorage for instant, zero-latency startup
+function getInitialBranding() {
+  try {
+    const raw = localStorage.getItem(CACHE_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        return { ...DEFAULT_BRANDING_STATE, ...parsed };
+      }
+    }
+  } catch (_) {}
+  return DEFAULT_BRANDING_STATE;
+}
 
 export function InstitutionBrandingProvider({ children }) {
-  const [branding, setBranding] = useState(DEFAULT_BRANDING_STATE);
-  const [loading, setLoading] = useState(true);
+  const [branding, setBranding] = useState(getInitialBranding);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const broadcastChannelRef = useRef(null);
+  const inFlightPromiseRef = useRef(null);
+  const lastFetchTimeRef = useRef(0);
 
   /**
    * Updates browser document title dynamically.
@@ -73,47 +91,70 @@ export function InstitutionBrandingProvider({ children }) {
    * Updates browser tab favicon dynamically using uploaded logo or custom favicon.
    */
   const updateFavicon = useCallback((faviconUrl) => {
-    let link = document.querySelector("link[rel*='icon']");
-    if (!link) {
-      link = document.createElement('link');
-      link.rel = 'shortcut icon';
-      document.getElementsByTagName('head')[0].appendChild(link);
-    }
-    if (faviconUrl) {
-      link.href = faviconUrl;
-    } else {
-      link.href = '/favicon.ico';
-    }
+    try {
+      let link = document.querySelector("link[rel*='icon']");
+      if (!link) {
+        link = document.createElement('link');
+        link.rel = 'shortcut icon';
+        document.getElementsByTagName('head')[0].appendChild(link);
+      }
+      if (faviconUrl) {
+        link.href = faviconUrl;
+      } else {
+        link.href = '/favicon.ico';
+      }
+    } catch (_) {}
   }, []);
 
   /**
-   * Fetches latest public institutional branding from backend.
+   * Fetches latest public institutional branding with deduplication and throttling.
    */
-  const fetchBranding = useCallback(async (isSilent = false) => {
-    if (!isSilent) setLoading(true);
-    try {
-      const data = await institutionService.getPublicBranding();
-      if (data) {
-        setBranding((prev) => {
-          const merged = { ...prev, ...data };
-          updateDocumentTitle(merged);
-          updateFavicon(merged.favicon_url || merged.logo_url);
-          return merged;
-        });
-        setError(null);
-      }
-    } catch (err) {
-      console.warn('[BrandingContext] Could not load institutional branding, using default:', err.message);
-      setError(err);
-      // Keep existing or default branding
-      updateDocumentTitle(DEFAULT_BRANDING_STATE);
-    } finally {
-      if (!isSilent) setLoading(false);
+  const fetchBranding = useCallback(async (isSilent = false, force = false) => {
+    const now = Date.now();
+    // Throttle automatic revalidations (unless forced by admin update)
+    if (!force && lastFetchTimeRef.current > 0 && now - lastFetchTimeRef.current < REVALIDATION_THROTTLE_MS) {
+      return;
     }
+
+    // Deduplicate concurrent in-flight requests
+    if (inFlightPromiseRef.current) {
+      return inFlightPromiseRef.current;
+    }
+
+    if (!isSilent) setLoading(true);
+
+    const promise = (async () => {
+      try {
+        const data = await institutionService.getPublicBranding();
+        if (data) {
+          lastFetchTimeRef.current = Date.now();
+          setBranding((prev) => {
+            const merged = { ...prev, ...data };
+            updateDocumentTitle(merged);
+            updateFavicon(merged.favicon_url || merged.logo_url);
+            try {
+              localStorage.setItem(CACHE_STORAGE_KEY, JSON.stringify(merged));
+            } catch (_) {}
+            return merged;
+          });
+          setError(null);
+        }
+      } catch (err) {
+        console.warn('[BrandingContext] Transient branding load notice, retaining current:', err.message);
+        setError(err);
+        // Preserve last known valid configuration instead of wiping to default
+      } finally {
+        inFlightPromiseRef.current = null;
+        if (!isSilent) setLoading(false);
+      }
+    })();
+
+    inFlightPromiseRef.current = promise;
+    return promise;
   }, [updateDocumentTitle, updateFavicon]);
 
   /**
-   * Immediately updates local branding state and notifies other browser tabs.
+   * Immediately updates local branding state, cache, and notifies other browser tabs.
    */
   const applyUpdatedBranding = useCallback((newSettings) => {
     if (!newSettings) return;
@@ -127,11 +168,13 @@ export function InstitutionBrandingProvider({ children }) {
         favicon_url: newSettings.favicon_url || newSettings.logo_url || null,
       };
 
+      lastFetchTimeRef.current = Date.now();
       updateDocumentTitle(merged);
       updateFavicon(merged.favicon_url || merged.logo_url);
 
-      // Broadcast update across open browser tabs
       try {
+        localStorage.setItem(CACHE_STORAGE_KEY, JSON.stringify(merged));
+        localStorage.setItem('examguard_branding_version', String(merged.configuration_version || Date.now()));
         if (broadcastChannelRef.current) {
           broadcastChannelRef.current.postMessage({
             type: 'BRANDING_UPDATED',
@@ -139,16 +182,23 @@ export function InstitutionBrandingProvider({ children }) {
             timestamp: Date.now(),
           });
         }
-        localStorage.setItem('examguard_branding_version', String(merged.configuration_version || Date.now()));
       } catch (_) {}
 
       return merged;
     });
   }, [updateDocumentTitle, updateFavicon]);
 
-  // Initial load & Broadcast Channel setup
+  // Initial load & Cross-Tab Synchronization
   useEffect(() => {
-    fetchBranding();
+    // Apply initial cached title/favicon
+    const cached = getInitialBranding();
+    if (cached.college_short_name || cached.college_name) {
+      updateDocumentTitle(cached);
+      updateFavicon(cached.favicon_url || cached.logo_url);
+    }
+
+    // Silent background fetch to verify fresh configuration
+    fetchBranding(true, false);
 
     // Setup cross-tab synchronization via BroadcastChannel
     try {
@@ -162,6 +212,9 @@ export function InstitutionBrandingProvider({ children }) {
               const updated = { ...current, ...event.data.payload };
               updateDocumentTitle(updated);
               updateFavicon(updated.favicon_url || updated.logo_url);
+              try {
+                localStorage.setItem(CACHE_STORAGE_KEY, JSON.stringify(updated));
+              } catch (_) {}
               return updated;
             });
           }
@@ -174,19 +227,18 @@ export function InstitutionBrandingProvider({ children }) {
     // Fallback cross-tab sync via localStorage storage event
     const handleStorageEvent = (e) => {
       if (e.key === 'examguard_branding_version') {
-        fetchBranding(true);
+        fetchBranding(true, true);
       }
     };
     window.addEventListener('storage', handleStorageEvent);
 
-    // Revalidate when user returns to application tab
+    // Revalidate on visibilitychange with 5-minute throttle
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
-        fetchBranding(true);
+        fetchBranding(true, false);
       }
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
-    window.addEventListener('focus', handleVisibilityChange);
 
     return () => {
       if (broadcastChannelRef.current) {
@@ -194,7 +246,6 @@ export function InstitutionBrandingProvider({ children }) {
       }
       window.removeEventListener('storage', handleStorageEvent);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
-      window.removeEventListener('focus', handleVisibilityChange);
     };
   }, [fetchBranding, updateDocumentTitle, updateFavicon]);
 
@@ -204,7 +255,7 @@ export function InstitutionBrandingProvider({ children }) {
         branding,
         loading,
         error,
-        refreshBranding: () => fetchBranding(false),
+        refreshBranding: () => fetchBranding(false, true),
         applyUpdatedBranding,
       }}
     >

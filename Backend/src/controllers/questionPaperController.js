@@ -274,6 +274,7 @@ async function getAssignedPapers(req, res, next) {
     return res.status(200).json({
       success: true,
       data: papers,
+      questionPapers: papers,
     });
   } catch (err) {
     if (err.statusCode) {

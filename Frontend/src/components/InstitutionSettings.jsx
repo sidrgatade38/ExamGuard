@@ -27,6 +27,77 @@ import { useInstitutionBranding } from '../context/InstitutionBrandingContext';
 import QuestionPaperHeaderPreview from './QuestionPaperHeaderPreview';
 import InstitutionLogo from './InstitutionLogo';
 
+// Safe client-side image optimizer to prevent multi-megabyte transfers over HTTP/2
+async function optimizeLogoFile(file) {
+  if (!file || file.size <= 250 * 1024) {
+    return file;
+  }
+
+  return new Promise((resolve) => {
+    try {
+      const img = new Image();
+      const objectUrl = URL.createObjectURL(file);
+
+      img.onload = () => {
+        URL.revokeObjectURL(objectUrl);
+        const MAX_DIM = 900;
+        let width = img.width;
+        let height = img.height;
+
+        if (width > MAX_DIM || height > MAX_DIM || file.size > 350 * 1024) {
+          if (width > height) {
+            if (width > MAX_DIM) {
+              height = Math.round((height * MAX_DIM) / width);
+              width = MAX_DIM;
+            }
+          } else {
+            if (height > MAX_DIM) {
+              width = Math.round((width * MAX_DIM) / height);
+              height = MAX_DIM;
+            }
+          }
+
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return resolve(file);
+
+          ctx.drawImage(img, 0, 0, width, height);
+
+          const outputMime = file.type === 'image/webp' ? 'image/webp' : 'image/png';
+          canvas.toBlob(
+            (blob) => {
+              if (blob && blob.size < file.size) {
+                const optimizedFile = new File([blob], file.name, {
+                  type: outputMime,
+                  lastModified: Date.now(),
+                });
+                resolve(optimizedFile);
+              } else {
+                resolve(file);
+              }
+            },
+            outputMime,
+            0.92
+          );
+        } else {
+          resolve(file);
+        }
+      };
+
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        resolve(file);
+      };
+
+      img.src = objectUrl;
+    } catch (_) {
+      resolve(file);
+    }
+  });
+}
+
 export default function InstitutionSettings() {
   const { branding: globalBranding, refreshBranding, applyUpdatedBranding } = useInstitutionBranding();
 
@@ -301,8 +372,8 @@ export default function InstitutionSettings() {
     }));
   };
 
-  // Handle Logo File Selection & Validation
-  const handleLogoFileSelect = (e) => {
+  // Handle Logo File Selection & Validation with safe client-side optimization
+  const handleLogoFileSelect = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -322,15 +393,20 @@ export default function InstitutionSettings() {
       return;
     }
 
-    setSelectedLogoFile(file);
+    // 3. Optimize high-resolution photo/image if large
+    const processedFile = await optimizeLogoFile(file);
+    setSelectedLogoFile(processedFile);
 
     // Create local preview URL
     const reader = new FileReader();
     reader.onload = (event) => {
       setLocalLogoPreview(event.target.result);
-      showNotification('success', `Logo preview ready: ${file.name}. Save to apply globally.`);
+      const optNotice = processedFile.size < file.size
+        ? ` (Optimized for web: ${(file.size / 1024).toFixed(0)}KB → ${(processedFile.size / 1024).toFixed(0)}KB)`
+        : '';
+      showNotification('success', `Logo preview ready: ${file.name}${optNotice}. Save to apply globally.`);
     };
-    reader.readAsDataURL(file);
+    reader.readAsDataURL(processedFile);
   };
 
   // Upload the selected logo immediately or as part of save

@@ -1322,9 +1322,30 @@ export default function TeacherHome() {
 
             {/* Error Alert */}
             {papersError && (
-              <div style={styles.alertError}>
-                <AlertCircle size={18} />
-                <span>{papersError}</span>
+              <div style={{ ...styles.alertError, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <AlertCircle size={18} />
+                  <span>{papersError}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={fetchPapers}
+                  style={{
+                    backgroundColor: 'rgba(239, 68, 68, 0.2)',
+                    border: '1px solid rgba(239, 68, 68, 0.4)',
+                    color: '#fca5a5',
+                    borderRadius: '4px',
+                    padding: '4px 10px',
+                    cursor: 'pointer',
+                    fontSize: '0.8rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                  }}
+                >
+                  <RefreshCw size={12} />
+                  Retry
+                </button>
               </div>
             )}
 
