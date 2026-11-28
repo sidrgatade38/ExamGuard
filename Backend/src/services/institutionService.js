@@ -418,7 +418,10 @@ async function updateSettings(adminUserId, updateData = {}, reqMeta = {}) {
       .single();
 
     if (error) {
-      throw new Error(`Failed to update institution settings: ${error.message}`);
+      const hint = error.message && error.message.includes('relation "institution_settings" does not exist')
+        ? ' (Table "institution_settings" not found. Please run database/module_28_institutional_branding_migration.sql in Supabase SQL Editor).'
+        : '';
+      throw new Error(`Failed to update institution settings: ${error.message}${hint}`);
     }
     savedRow = data;
   } else {
@@ -429,7 +432,10 @@ async function updateSettings(adminUserId, updateData = {}, reqMeta = {}) {
       .single();
 
     if (error) {
-      throw new Error(`Failed to create initial institution settings: ${error.message}`);
+      const hint = error.message && error.message.includes('relation "institution_settings" does not exist')
+        ? ' (Table "institution_settings" not found. Please run database/module_28_institutional_branding_migration.sql in Supabase SQL Editor).'
+        : '';
+      throw new Error(`Failed to create initial institution settings: ${error.message}${hint}`);
     }
     savedRow = data;
   }
@@ -478,7 +484,7 @@ async function uploadLogo(adminUserId, fileBuffer, originalFilename, mimeType, r
   const bucketName = config.brandingBucket || 'examguard-branding';
 
   // 3. Upload to dedicated Supabase Storage bucket
-  const { error: uploadError } = await supabase.storage
+  let uploadRes = await supabase.storage
     .from(bucketName)
     .upload(uniqueStoragePath, fileBuffer, {
       contentType: determinedMime,
@@ -486,8 +492,29 @@ async function uploadLogo(adminUserId, fileBuffer, originalFilename, mimeType, r
       cacheControl: '3600',
     });
 
-  if (uploadError) {
-    throw new Error(`Failed to upload logo asset to storage: ${uploadError.message}`);
+  // If storage bucket is missing, automatically attempt to create it and retry upload
+  if (uploadRes.error && (uploadRes.error.message?.includes('not found') || uploadRes.error.statusCode === '404' || uploadRes.error.status === 404)) {
+    try {
+      console.log(`[InstitutionService] Storage bucket '${bucketName}' not found. Attempting auto-creation...`);
+      await supabase.storage.createBucket(bucketName, {
+        public: true,
+        fileSizeLimit: 5242880,
+        allowedMimeTypes: ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'],
+      });
+      uploadRes = await supabase.storage
+        .from(bucketName)
+        .upload(uniqueStoragePath, fileBuffer, {
+          contentType: determinedMime,
+          upsert: true,
+          cacheControl: '3600',
+        });
+    } catch (bucketCreateErr) {
+      console.warn('[InstitutionService] Auto bucket creation note:', bucketCreateErr.message);
+    }
+  }
+
+  if (uploadRes.error) {
+    throw new Error(`Failed to upload logo asset to storage (${bucketName}): ${uploadRes.error.message}`);
   }
 
   // 4. Update institution_settings record
@@ -509,7 +536,10 @@ async function uploadLogo(adminUserId, fileBuffer, originalFilename, mimeType, r
       .single();
 
     if (error) {
-      throw new Error(`Database error associating uploaded logo: ${error.message}`);
+      const hint = error.message && error.message.includes('relation "institution_settings" does not exist')
+        ? ' (Table "institution_settings" not found. Please run database/module_28_institutional_branding_migration.sql in Supabase SQL Editor).'
+        : '';
+      throw new Error(`Database error associating uploaded logo: ${error.message}${hint}`);
     }
     savedRow = data;
   } else {
@@ -517,6 +547,10 @@ async function uploadLogo(adminUserId, fileBuffer, originalFilename, mimeType, r
       ...DEFAULT_INSTITUTION_SETTINGS,
       ...updatePayload,
     };
+    delete fullPayload.id;
+    delete fullPayload.logo_url;
+    delete fullPayload.favicon_url;
+
     const { data, error } = await supabase
       .from('institution_settings')
       .insert([fullPayload])
@@ -524,7 +558,10 @@ async function uploadLogo(adminUserId, fileBuffer, originalFilename, mimeType, r
       .single();
 
     if (error) {
-      throw new Error(`Database error creating record with uploaded logo: ${error.message}`);
+      const hint = error.message && error.message.includes('relation "institution_settings" does not exist')
+        ? ' (Table "institution_settings" not found. Please run database/module_28_institutional_branding_migration.sql in Supabase SQL Editor).'
+        : '';
+      throw new Error(`Database error creating record with uploaded logo: ${error.message}${hint}`);
     }
     savedRow = data;
   }

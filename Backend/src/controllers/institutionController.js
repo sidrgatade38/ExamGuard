@@ -57,13 +57,11 @@ async function updateAdminSettings(req, res, next) {
       settings: updated,
     });
   } catch (err) {
-    if (err.statusCode) {
-      return res.status(err.statusCode).json({
-        success: false,
-        message: err.message,
-      });
-    }
-    next(err);
+    console.error('[InstitutionController] updateAdminSettings error:', err.message);
+    return res.status(err.statusCode || 500).json({
+      success: false,
+      message: err.message || 'Failed to update institutional settings.',
+    });
   }
 }
 
@@ -96,13 +94,14 @@ async function uploadLogo(req, res, next) {
 
     return res.status(200).json(result);
   } catch (err) {
-    if (err.message && (err.message.includes('file size') || err.message.includes('format') || err.message.includes('Invalid'))) {
-      return res.status(400).json({
-        success: false,
-        message: err.message,
-      });
-    }
-    next(err);
+    console.error('[InstitutionController] uploadLogo error:', err.message);
+    const statusCode = err.statusCode || 
+      (err.message && (err.message.includes('file size') || err.message.includes('format') || err.message.includes('Invalid')) ? 400 : 500);
+
+    return res.status(statusCode).json({
+      success: false,
+      message: err.message || 'Failed to upload college logo.',
+    });
   }
 }
 
@@ -121,7 +120,11 @@ async function removeLogo(req, res, next) {
     const result = await institutionService.removeLogo(adminUserId, reqMeta);
     return res.status(200).json(result);
   } catch (err) {
-    next(err);
+    console.error('[InstitutionController] removeLogo error:', err.message);
+    return res.status(err.statusCode || 500).json({
+      success: false,
+      message: err.message || 'Failed to remove college logo.',
+    });
   }
 }
 
@@ -140,7 +143,11 @@ async function restoreDefaultBranding(req, res, next) {
     const result = await institutionService.restoreDefaultBranding(adminUserId, reqMeta);
     return res.status(200).json(result);
   } catch (err) {
-    next(err);
+    console.error('[InstitutionController] restoreDefaultBranding error:', err.message);
+    return res.status(err.statusCode || 500).json({
+      success: false,
+      message: err.message || 'Failed to restore default branding.',
+    });
   }
 }
 
