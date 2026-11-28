@@ -107,6 +107,25 @@ export function InstitutionBrandingProvider({ children }) {
   }, []);
 
   /**
+   * Updates dynamic manifest and Apple Touch Icon with configured college branding.
+   */
+  const updateManifestAndIcons = useCallback((brandingData) => {
+    try {
+      const logoUrl = brandingData?.logo_url;
+      const appleIcon = document.querySelector("link[rel='apple-touch-icon']");
+      if (appleIcon && logoUrl) {
+        appleIcon.href = logoUrl;
+      }
+
+      const manifestLink = document.querySelector("link[rel='manifest']");
+      if (manifestLink && logoUrl) {
+        const apiBase = import.meta.env.VITE_API_BASE_URL || '/api';
+        manifestLink.href = `${apiBase}/institution/manifest.webmanifest`;
+      }
+    } catch (_) {}
+  }, []);
+
+  /**
    * Fetches latest public institutional branding with deduplication and throttling.
    */
   const fetchBranding = useCallback(async (isSilent = false, force = false) => {
@@ -132,6 +151,7 @@ export function InstitutionBrandingProvider({ children }) {
             const merged = { ...prev, ...data };
             updateDocumentTitle(merged);
             updateFavicon(merged.favicon_url || merged.logo_url);
+            updateManifestAndIcons(merged);
             try {
               localStorage.setItem(CACHE_STORAGE_KEY, JSON.stringify(merged));
             } catch (_) {}
@@ -171,6 +191,7 @@ export function InstitutionBrandingProvider({ children }) {
       lastFetchTimeRef.current = Date.now();
       updateDocumentTitle(merged);
       updateFavicon(merged.favicon_url || merged.logo_url);
+      updateManifestAndIcons(merged);
 
       try {
         localStorage.setItem(CACHE_STORAGE_KEY, JSON.stringify(merged));
@@ -195,6 +216,7 @@ export function InstitutionBrandingProvider({ children }) {
     if (cached.college_short_name || cached.college_name) {
       updateDocumentTitle(cached);
       updateFavicon(cached.favicon_url || cached.logo_url);
+      updateManifestAndIcons(cached);
     }
 
     // Silent background fetch to verify fresh configuration

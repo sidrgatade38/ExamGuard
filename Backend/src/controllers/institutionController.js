@@ -151,6 +151,91 @@ async function restoreDefaultBranding(req, res, next) {
   }
 }
 
+/**
+ * GET /api/institution/manifest.webmanifest
+ * Public endpoint: Serves a dynamically branded Web App Manifest reflecting configured
+ * institutional details and logo, with versioned cache control.
+ */
+async function getDynamicManifest(req, res, next) {
+  try {
+    const settings = await institutionService.getActiveSettings();
+    const collegeName = settings.college_name?.trim() || 'ExamGuard';
+    const shortName = settings.college_short_name?.trim() || 'ExamGuard';
+    const logoUrl = settings.logo_url || null;
+
+    const manifest = {
+      id: 'examguard-secure-pwa',
+      name: `${collegeName} – Secure Question Paper Management System`,
+      short_name: shortName,
+      description: `Secure Examination Question Paper Management System for the Department of Computer Engineering • ${collegeName}`,
+      start_url: '/',
+      scope: '/',
+      display: 'standalone',
+      orientation: 'any',
+      dir: 'ltr',
+      lang: 'en-IN',
+      theme_color: '#0f172a',
+      background_color: '#0f172a',
+      categories: ['education', 'productivity', 'utilities'],
+      icons: logoUrl
+        ? [
+            {
+              src: logoUrl,
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'any',
+            },
+            {
+              src: logoUrl,
+              sizes: '192x192',
+              type: 'image/png',
+              purpose: 'any',
+            },
+            {
+              src: '/icons/icon-maskable-512x512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'maskable',
+            },
+            {
+              src: '/icons/icon-512x512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'any',
+            },
+          ]
+        : [
+            { src: '/icons/icon-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+            { src: '/icons/icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+            { src: '/icons/icon-maskable-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+            { src: '/icons/icon-maskable-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          ],
+      shortcuts: [
+        {
+          name: 'Open ExamGuard',
+          short_name: 'ExamGuard',
+          description: 'Launch the ExamGuard workspace',
+          url: '/',
+          icons: [{ src: '/icons/icon-96x96.png', sizes: '96x96', type: 'image/png' }],
+        },
+        {
+          name: 'My Dashboard',
+          short_name: 'Dashboard',
+          description: 'Access examination management workspace',
+          url: '/teacher',
+          icons: [{ src: '/icons/icon-96x96.png', sizes: '96x96', type: 'image/png' }],
+        },
+      ],
+    };
+
+    res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=300, must-revalidate');
+    return res.status(200).json(manifest);
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   getPublicBranding,
   getAdminSettings,
@@ -158,4 +243,5 @@ module.exports = {
   uploadLogo,
   removeLogo,
   restoreDefaultBranding,
+  getDynamicManifest,
 };

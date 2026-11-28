@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useInstitutionBranding } from '../context/InstitutionBrandingContext';
 import InstitutionLogo from './InstitutionLogo';
+import InstallPwaButton from './InstallPwaButton';
 
 /**
  * AppHeader — Unified, Modern Academic Navigation System
@@ -168,6 +169,9 @@ export default function AppHeader({
             )}
 
             {extraRightAction}
+
+            {/* PWA App Installation Button */}
+            <InstallPwaButton variant="header" />
 
             {/* Profile Information Pill */}
             <div
@@ -354,8 +358,11 @@ export default function AppHeader({
               )}
             </div>
 
-            {/* Drawer Footer: Sign Out */}
+            {/* Drawer Footer: Install App & Sign Out */}
             <div style={styles.drawerFooter}>
+              <div style={{ marginBottom: '10px' }}>
+                <InstallPwaButton variant="header" style={{ width: '100%', justifyContent: 'center', padding: '0.6rem 1rem' }} />
+              </div>
               <button
                 type="button"
                 onClick={() => {

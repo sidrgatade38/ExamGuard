@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useInstitutionBranding } from '../context/InstitutionBrandingContext';
 import authService from '../services/authService';
 import InstitutionLogo from '../components/InstitutionLogo';
+import InstallPwaButton from '../components/InstallPwaButton';
 import { ShieldCheck, Mail, Lock, User, Phone, Building, AlertCircle, CheckCircle2, Loader2, UserPlus, LogIn } from 'lucide-react';
 
 export default function Login() {
@@ -379,6 +380,11 @@ export default function Login() {
             </button>
           </form>
         )}
+
+        {/* PWA Direct Installation Action */}
+        <div style={{ marginTop: '1.25rem', paddingTop: '1rem', borderTop: '1px solid #1e293b' }}>
+          <InstallPwaButton variant="login" />
+        </div>
       </div>
     </div>
   );

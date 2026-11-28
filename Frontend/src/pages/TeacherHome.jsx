@@ -41,6 +41,7 @@ import QuestionPaperGeneratorWizard from '../components/QuestionPaperGeneratorWi
 import DeletePaperModal from '../components/DeletePaperModal';
 import AlgorithmFlowDiagram from '../components/AlgorithmFlowDiagram';
 import AppHeader from '../components/AppHeader';
+import InstallPwaButton from '../components/InstallPwaButton';
 import { useInstitutionBranding } from '../context/InstitutionBrandingContext';
 
 export default function TeacherHome() {
@@ -1280,6 +1281,19 @@ export default function TeacherHome() {
                     <span>{savingProfile ? 'Saving Changes...' : 'Save Profile Changes'}</span>
                   </button>
                 </form>
+
+                {/* PWA Standalone Device Installation Card */}
+                <div style={{ marginTop: '1.25rem', paddingTop: '1rem', borderTop: '1px solid #334155', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
+                  <div>
+                    <div style={{ fontSize: '0.88rem', fontWeight: 600, color: '#f8fafc' }}>
+                      Standalone Application Installation
+                    </div>
+                    <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '2px' }}>
+                      Install ExamGuard as a Progressive Web App on your desktop, phone, or tablet.
+                    </div>
+                  </div>
+                  <InstallPwaButton variant="default" />
+                </div>
               </div>
             </div>
           </div>

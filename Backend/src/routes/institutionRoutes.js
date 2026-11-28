@@ -1,8 +1,8 @@
 /**
- * ExamGuard - Public Institution Branding Routes (Module 28)
+ * ExamGuard - Public Institution Branding Routes (Module 28 & 29)
  *
  * Public unauthenticated access for login/register screens, public headers,
- * and browser tab dynamic favicon/title synchronization.
+ * browser tab dynamic favicon/title synchronization, and dynamic PWA manifest.
  */
 
 const express = require('express');
@@ -12,5 +12,9 @@ const router = express.Router();
 
 // GET /api/institution/branding
 router.get('/branding', institutionController.getPublicBranding);
+
+// GET /api/institution/manifest.webmanifest (and alias .json)
+router.get('/manifest.webmanifest', institutionController.getDynamicManifest);
+router.get('/manifest.json', institutionController.getDynamicManifest);
 
 module.exports = router;

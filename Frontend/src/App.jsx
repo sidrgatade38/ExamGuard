@@ -3,6 +3,8 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { InstitutionBrandingProvider } from './context/InstitutionBrandingContext';
 import RoleRoute from './components/RoleRoute';
+import OfflineBanner from './components/OfflineBanner';
+import PwaUpdatePrompt from './components/PwaUpdatePrompt';
 import Login from './pages/Login';
 import Unauthorized from './pages/Unauthorized';
 import AdminHome from './pages/AdminHome';
@@ -52,6 +54,8 @@ export default function App() {
     <BrowserRouter>
       <InstitutionBrandingProvider>
         <AuthProvider>
+          <OfflineBanner />
+          <PwaUpdatePrompt />
           <Routes>
             {/* Public Authentication Route */}
             <Route path="/login" element={<Login />} />
