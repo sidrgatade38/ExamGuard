@@ -2,6 +2,44 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import institutionService from '../services/institutionService';
 
 const DEFAULT_BRANDING_STATE = {
+  // Application software identity (App header, Login, Favicon, PWA icons)
+  applicationBranding: {
+    logo_url: null,
+    favicon_url: null,
+    logo_version: 1,
+    branding_preferences: {
+      primaryColor: '#2563eb',
+      accentColor: '#0f172a',
+      displayTagline: true,
+    },
+  },
+  // Question paper institutional identity (Exam PDFs, answer keys, previews)
+  questionPaperBranding: {
+    logo_url: null,
+    college_name: '',
+    college_short_name: '',
+    education_society_name: '',
+    institute_code: '',
+    affiliated_university: '',
+    department_name: 'Department of Computer Engineering',
+    department_short_name: 'COMP',
+    examination_cell_name: 'Examination Cell',
+    formatted_address: '',
+    paper_header_preferences: {
+      showCollegeLogo: true,
+      showEducationSociety: true,
+      showCollegeName: true,
+      showAffiliatedUniversity: true,
+      showCollegeAddress: true,
+      showInstituteCode: true,
+      showDepartmentName: true,
+      logoAlignment: 'left',
+      headerAlignment: 'center',
+      institutionalFooterText: '',
+    },
+    institutional_footer: '',
+  },
+  // Backward compatibility flat properties
   college_name: '',
   college_short_name: '',
   education_society_name: '',
@@ -11,6 +49,7 @@ const DEFAULT_BRANDING_STATE = {
   department_short_name: 'COMP',
   examination_cell_name: 'Examination Cell',
   logo_url: null,
+  app_logo_url: null,
   favicon_url: null,
   formatted_address: '',
   branding_preferences: {
@@ -88,7 +127,7 @@ export function InstitutionBrandingProvider({ children }) {
   }, []);
 
   /**
-   * Updates browser tab favicon dynamically using uploaded logo or custom favicon.
+   * Updates browser tab favicon dynamically using application logo or custom favicon.
    */
   const updateFavicon = useCallback((faviconUrl) => {
     try {
@@ -107,18 +146,19 @@ export function InstitutionBrandingProvider({ children }) {
   }, []);
 
   /**
-   * Updates dynamic manifest and Apple Touch Icon with configured college branding.
+   * Updates dynamic manifest and Apple Touch Icon using ExamGuard Application Logo
+   * (Strictly preserves ExamGuard software identity, never using question paper college logo).
    */
   const updateManifestAndIcons = useCallback((brandingData) => {
     try {
-      const logoUrl = brandingData?.logo_url;
+      const appLogoUrl = brandingData?.applicationBranding?.logo_url || brandingData?.app_logo_url || null;
       const appleIcon = document.querySelector("link[rel='apple-touch-icon']");
-      if (appleIcon && logoUrl) {
-        appleIcon.href = logoUrl;
+      if (appleIcon) {
+        appleIcon.href = appLogoUrl || '/icons/icon-192x192.png';
       }
 
       const manifestLink = document.querySelector("link[rel='manifest']");
-      if (manifestLink && logoUrl) {
+      if (manifestLink) {
         const apiBase = import.meta.env.VITE_API_BASE_URL || '/api';
         manifestLink.href = `${apiBase}/institution/manifest.webmanifest`;
       }
@@ -150,7 +190,7 @@ export function InstitutionBrandingProvider({ children }) {
           setBranding((prev) => {
             const merged = { ...prev, ...data };
             updateDocumentTitle(merged);
-            updateFavicon(merged.favicon_url || merged.logo_url);
+            updateFavicon(merged.applicationBranding?.favicon_url || merged.applicationBranding?.logo_url || merged.app_logo_url || null);
             updateManifestAndIcons(merged);
             try {
               localStorage.setItem(CACHE_STORAGE_KEY, JSON.stringify(merged));
@@ -190,7 +230,7 @@ export function InstitutionBrandingProvider({ children }) {
 
       lastFetchTimeRef.current = Date.now();
       updateDocumentTitle(merged);
-      updateFavicon(merged.favicon_url || merged.logo_url);
+      updateFavicon(merged.applicationBranding?.favicon_url || merged.applicationBranding?.logo_url || merged.app_logo_url || null);
       updateManifestAndIcons(merged);
 
       try {
@@ -275,6 +315,8 @@ export function InstitutionBrandingProvider({ children }) {
     <InstitutionBrandingContext.Provider
       value={{
         branding,
+        applicationBranding: branding.applicationBranding || DEFAULT_BRANDING_STATE.applicationBranding,
+        questionPaperBranding: branding.questionPaperBranding || DEFAULT_BRANDING_STATE.questionPaperBranding,
         loading,
         error,
         refreshBranding: () => fetchBranding(false, true),

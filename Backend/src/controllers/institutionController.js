@@ -67,9 +67,10 @@ async function updateAdminSettings(req, res, next) {
 
 /**
  * POST /api/admin/institution/logo
- * Admin only: Uploads a college logo image file (PNG, JPG/JPEG, WEBP, max 5 MB).
+ * POST /api/admin/institution/question-paper-logo
+ * Admin only: Uploads a college logo image file for examination documents (PNG, JPG/JPEG, WEBP, max 5 MB).
  */
-async function uploadLogo(req, res, next) {
+async function uploadQuestionPaperLogo(req, res, next) {
   try {
     if (!req.file || !req.file.buffer) {
       return res.status(400).json({
@@ -84,7 +85,7 @@ async function uploadLogo(req, res, next) {
       userAgent: req.get('user-agent'),
     };
 
-    const result = await institutionService.uploadLogo(
+    const result = await institutionService.uploadQuestionPaperLogo(
       adminUserId,
       req.file.buffer,
       req.file.originalname,
@@ -94,7 +95,7 @@ async function uploadLogo(req, res, next) {
 
     return res.status(200).json(result);
   } catch (err) {
-    console.error('[InstitutionController] uploadLogo error:', err.message);
+    console.error('[InstitutionController] uploadQuestionPaperLogo error:', err.message);
     const statusCode = err.statusCode || 
       (err.message && (err.message.includes('file size') || err.message.includes('format') || err.message.includes('Invalid')) ? 400 : 500);
 
@@ -107,9 +108,10 @@ async function uploadLogo(req, res, next) {
 
 /**
  * DELETE /api/admin/institution/logo
- * Admin only: Removes the college logo and restores default ExamGuard branding emblem.
+ * DELETE /api/admin/institution/question-paper-logo
+ * Admin only: Removes college logo from question papers.
  */
-async function removeLogo(req, res, next) {
+async function removeQuestionPaperLogo(req, res, next) {
   try {
     const adminUserId = req.user?.id;
     const reqMeta = {
@@ -117,13 +119,104 @@ async function removeLogo(req, res, next) {
       userAgent: req.get('user-agent'),
     };
 
-    const result = await institutionService.removeLogo(adminUserId, reqMeta);
+    const result = await institutionService.removeQuestionPaperLogo(adminUserId, reqMeta);
     return res.status(200).json(result);
   } catch (err) {
-    console.error('[InstitutionController] removeLogo error:', err.message);
+    console.error('[InstitutionController] removeQuestionPaperLogo error:', err.message);
     return res.status(err.statusCode || 500).json({
       success: false,
       message: err.message || 'Failed to remove college logo.',
+    });
+  }
+}
+
+// Backwards compatibility alias for existing tests and legacy endpoints
+const uploadLogo = uploadQuestionPaperLogo;
+const removeLogo = removeQuestionPaperLogo;
+
+/**
+ * POST /api/admin/institution/application-logo
+ * Admin only: Uploads independent application software identity logo (PNG, JPG/JPEG, WEBP, max 5 MB).
+ */
+async function uploadApplicationLogo(req, res, next) {
+  try {
+    if (!req.file || !req.file.buffer) {
+      return res.status(400).json({
+        success: false,
+        message: 'No image file uploaded. Please provide a valid PNG, JPG/JPEG, or WEBP logo.',
+      });
+    }
+
+    const adminUserId = req.user?.id;
+    const reqMeta = {
+      ipAddress: req.ip,
+      userAgent: req.get('user-agent'),
+    };
+
+    const result = await institutionService.uploadApplicationLogo(
+      adminUserId,
+      req.file.buffer,
+      req.file.originalname,
+      req.file.mimetype,
+      reqMeta
+    );
+
+    return res.status(200).json(result);
+  } catch (err) {
+    console.error('[InstitutionController] uploadApplicationLogo error:', err.message);
+    const statusCode = err.statusCode || 
+      (err.message && (err.message.includes('file size') || err.message.includes('format') || err.message.includes('Invalid')) ? 400 : 500);
+
+    return res.status(statusCode).json({
+      success: false,
+      message: err.message || 'Failed to upload application logo.',
+    });
+  }
+}
+
+/**
+ * DELETE /api/admin/institution/application-logo
+ * Admin only: Removes application logo and restores default ExamGuard shield emblem.
+ */
+async function removeApplicationLogo(req, res, next) {
+  try {
+    const adminUserId = req.user?.id;
+    const reqMeta = {
+      ipAddress: req.ip,
+      userAgent: req.get('user-agent'),
+    };
+
+    const result = await institutionService.removeApplicationLogo(adminUserId, reqMeta);
+    return res.status(200).json(result);
+  } catch (err) {
+    console.error('[InstitutionController] removeApplicationLogo error:', err.message);
+    return res.status(err.statusCode || 500).json({
+      success: false,
+      message: err.message || 'Failed to remove application logo.',
+    });
+  }
+}
+
+/**
+ * GET /api/admin/institution/sample-pdf
+ * Admin only: Generates and streams a realistic, non-confidential sample question paper PDF
+ * using active institutional branding and university layout.
+ */
+async function generateSamplePdf(req, res, next) {
+  try {
+    const { buffer, filename, contentType } = await institutionService.generateSamplePdf();
+
+    res.setHeader('Content-Type', contentType || 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader('Content-Length', buffer.length);
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+
+    return res.send(buffer);
+  } catch (err) {
+    console.error('[InstitutionController] generateSamplePdf error:', err.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to generate sample question paper PDF: ' + err.message,
     });
   }
 }
@@ -154,14 +247,15 @@ async function restoreDefaultBranding(req, res, next) {
 /**
  * GET /api/institution/manifest.webmanifest
  * Public endpoint: Serves a dynamically branded Web App Manifest reflecting configured
- * institutional details and logo, with versioned cache control.
+ * institutional details and APPLICATION logo (never question paper college logo), with versioned cache control.
  */
 async function getDynamicManifest(req, res, next) {
   try {
     const settings = await institutionService.getActiveSettings();
     const collegeName = settings.college_name?.trim() || 'ExamGuard';
     const shortName = settings.college_short_name?.trim() || 'ExamGuard';
-    const logoUrl = settings.logo_url || null;
+    // PWA icons strictly use application_logo_url, NEVER question paper logo
+    const appLogoUrl = settings.application_logo_url || null;
 
     const manifest = {
       id: 'examguard-secure-pwa',
@@ -177,16 +271,16 @@ async function getDynamicManifest(req, res, next) {
       theme_color: '#0f172a',
       background_color: '#0f172a',
       categories: ['education', 'productivity', 'utilities'],
-      icons: logoUrl
+      icons: appLogoUrl
         ? [
             {
-              src: logoUrl,
+              src: appLogoUrl,
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: logoUrl,
+              src: appLogoUrl,
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
@@ -242,6 +336,11 @@ module.exports = {
   updateAdminSettings,
   uploadLogo,
   removeLogo,
+  uploadQuestionPaperLogo,
+  removeQuestionPaperLogo,
+  uploadApplicationLogo,
+  removeApplicationLogo,
+  generateSamplePdf,
   restoreDefaultBranding,
   getDynamicManifest,
 };

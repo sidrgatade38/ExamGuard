@@ -45,20 +45,21 @@ async function resolveLogoBuffer(institution) {
   if (!institution) return null;
 
   // Direct buffer supplied
-  if (Buffer.isBuffer(institution.logo_buffer)) {
-    return institution.logo_buffer;
+  if (Buffer.isBuffer(institution.logo_buffer || institution.question_paper_logo_buffer)) {
+    return institution.logo_buffer || institution.question_paper_logo_buffer;
   }
 
   // Base64 data URI supplied
-  if (typeof institution.logo_data_url === 'string' && institution.logo_data_url.startsWith('data:image')) {
-    const parts = institution.logo_data_url.split(',');
+  const dataUri = institution.logo_data_url || institution.question_paper_logo_data_url;
+  if (typeof dataUri === 'string' && dataUri.startsWith('data:image')) {
+    const parts = dataUri.split(',');
     if (parts.length > 1) {
       return Buffer.from(parts[1], 'base64');
     }
   }
 
-  // Supabase Storage path
-  const storagePath = institution.logo_storage_path;
+  // Supabase Storage path (prioritize dedicated question paper college logo)
+  const storagePath = institution.question_paper_logo_storage_path || institution.logo_storage_path;
   if (!storagePath) return null;
 
   if (logoBufferCache.has(storagePath)) {
@@ -162,95 +163,125 @@ async function renderQuestionPaperPDF(options = {}) {
       doc.y = topY + seatBoxHeight + 8;
 
       // -------------------------------------------------------------
-      // DYNAMIC INSTITUTIONAL BRANDING HEADER
+      // DYNAMIC INSTITUTIONAL BRANDING HEADER (Module 30 Alignment & Overlap Fix)
       // -------------------------------------------------------------
       const headerAlign = headerPrefs.headerAlignment === 'left' ? 'left' : 'center';
       const logoAlign = headerPrefs.logoAlignment === 'center' ? 'center' : 'left';
+      const showLogo = headerPrefs.showCollegeLogo !== false && Boolean(logoBuffer);
+      const headerStartY = doc.y;
 
-      // 1. College Logo (if enabled and buffer present)
-      if (headerPrefs.showCollegeLogo !== false && logoBuffer) {
+      // Extract institutional header strings
+      const societyText = (headerPrefs.showEducationSociety !== false && institution?.education_society_name && String(institution.education_society_name).trim())
+        ? String(institution.education_society_name).trim()
+        : null;
+
+      const collegeText = (headerPrefs.showCollegeName !== false && institution?.college_name && String(institution.college_name).trim())
+        ? String(institution.college_name).trim().toUpperCase()
+        : null;
+
+      const addressText = (headerPrefs.showCollegeAddress !== false && formattedAddress && formattedAddress.trim())
+        ? formattedAddress.trim()
+        : null;
+
+      const hasUniversity = headerPrefs.showAffiliatedUniversity !== false && institution?.affiliated_university && String(institution.affiliated_university).trim();
+      const hasInstCode = headerPrefs.showInstituteCode !== false && institution?.institute_code && String(institution.institute_code).trim();
+      let univCodeText = null;
+      if (hasUniversity && hasInstCode) {
+        univCodeText = `Affiliated to ${String(institution.affiliated_university).trim()} | College Code: [${String(institution.institute_code).trim()}]`;
+      } else if (hasUniversity) {
+        univCodeText = `Affiliated to ${String(institution.affiliated_university).trim()}`;
+      } else if (hasCode) {
+        univCodeText = `College Code: [${String(institution.institute_code).trim()}]`;
+      }
+
+      const deptText = (headerPrefs.showDepartmentName !== false)
+        ? 'DEPARTMENT OF COMPUTER ENGINEERING'
+        : null;
+
+      // Helper function to render text lines sequentially inside bounding width
+      const renderHeaderTextLines = (startX, startY, targetWidth, targetAlign) => {
+        let cursorY = startY;
+
+        if (societyText) {
+          doc.font('Helvetica').fontSize(9).fillColor('#1e293b');
+          doc.text(societyText, startX, cursorY, { width: targetWidth, align: targetAlign });
+          cursorY += doc.heightOfString(societyText, { width: targetWidth }) + 2;
+        }
+
+        if (collegeText) {
+          doc.font('Helvetica-Bold').fontSize(11.5).fillColor('#0f172a');
+          doc.text(collegeText, startX, cursorY, { width: targetWidth, align: targetAlign });
+          cursorY += doc.heightOfString(collegeText, { width: targetWidth }) + 2.5;
+        }
+
+        if (addressText) {
+          doc.font('Helvetica').fontSize(8.5).fillColor('#334155');
+          doc.text(addressText, startX, cursorY, { width: targetWidth, align: targetAlign });
+          cursorY += doc.heightOfString(addressText, { width: targetWidth }) + 2;
+        }
+
+        if (univCodeText) {
+          doc.font('Helvetica-Oblique').fontSize(8.5).fillColor('#334155');
+          doc.text(univCodeText, startX, cursorY, { width: targetWidth, align: targetAlign });
+          cursorY += doc.heightOfString(univCodeText, { width: targetWidth }) + 2.5;
+        }
+
+        if (deptText) {
+          doc.font('Helvetica-Bold').fontSize(10).fillColor('#0f172a');
+          doc.text(deptText, startX, cursorY, { width: targetWidth, align: targetAlign });
+          cursorY += doc.heightOfString(deptText, { width: targetWidth }) + 3;
+        }
+
+        return cursorY;
+      };
+
+      if (showLogo && logoAlign === 'left') {
+        // Two-column layout: Left Logo + Right Text Block
+        const logoBoxWidth = 62;
+        const logoBoxHeight = 58;
+        const logoGap = 12;
+
+        const textStartX = leftMargin + logoBoxWidth + logoGap;
+        const textTargetWidth = contentWidth - (logoBoxWidth + logoGap);
+
         try {
-          const maxLogoW = 60;
-          const maxLogoH = 42;
-          let logoX = leftMargin;
-          if (logoAlign === 'center') {
-            logoX = leftMargin + (contentWidth - maxLogoW) / 2;
-          }
-
-          doc.image(logoBuffer, logoX, doc.y, {
-            fit: [maxLogoW, maxLogoH],
-            align: logoAlign,
+          doc.image(logoBuffer, leftMargin, headerStartY, {
+            fit: [logoBoxWidth, logoBoxHeight],
+            align: 'center',
+            valign: 'center',
           });
-
-          if (logoAlign === 'center') {
-            doc.y = doc.y + maxLogoH + 4;
-          } else {
-            // Left aligned logo: leave space and continue
-            doc.y = Math.max(doc.y, doc.y + maxLogoH * 0.4);
-          }
         } catch (imgErr) {
           console.warn('[PDFRenderer] Failed to render logo image in PDF:', imgErr.message);
         }
-      }
 
-      // 2. Educational Society Name (if enabled & present)
-      if (headerPrefs.showEducationSociety !== false && institution?.education_society_name && String(institution.education_society_name).trim()) {
-        doc.fontSize(9).font('Helvetica').text(String(institution.education_society_name).trim(), {
-          width: contentWidth,
-          align: headerAlign,
-        });
-        doc.moveDown(0.2);
-      }
+        const textEndY = renderHeaderTextLines(textStartX, headerStartY, textTargetWidth, headerAlign);
+        const headerBlockHeight = Math.max(logoBoxHeight, textEndY - headerStartY);
+        doc.y = headerStartY + headerBlockHeight + 6;
 
-      // 3. Official College Full Name (if enabled & present)
-      if (headerPrefs.showCollegeName !== false && institution?.college_name && String(institution.college_name).trim()) {
-        doc.fontSize(12).font('Helvetica-Bold').text(String(institution.college_name).trim().toUpperCase(), {
-          width: contentWidth,
-          align: headerAlign,
-        });
-        doc.moveDown(0.25);
-      }
+      } else if (showLogo && logoAlign === 'center') {
+        // Centered layout: Logo on Top, Text Block Below
+        const logoBoxWidth = 65;
+        const logoBoxHeight = 48;
+        const logoX = leftMargin + (contentWidth - logoBoxWidth) / 2;
 
-      // 4. College Address (if enabled & present)
-      if (headerPrefs.showCollegeAddress !== false && formattedAddress && formattedAddress.trim()) {
-        doc.fontSize(8.5).font('Helvetica').text(formattedAddress, {
-          width: contentWidth,
-          align: headerAlign,
-        });
-        doc.moveDown(0.2);
-      }
+        try {
+          doc.image(logoBuffer, logoX, headerStartY, {
+            fit: [logoBoxWidth, logoBoxHeight],
+            align: 'center',
+            valign: 'center',
+          });
+        } catch (imgErr) {
+          console.warn('[PDFRenderer] Failed to render logo image in PDF:', imgErr.message);
+        }
 
-      // 5. Affiliated University & Institute Code
-      const hasUniversity = headerPrefs.showAffiliatedUniversity !== false && institution?.affiliated_university && String(institution.affiliated_university).trim();
-      const hasInstCode = headerPrefs.showInstituteCode !== false && institution?.institute_code && String(institution.institute_code).trim();
+        const textStartY = headerStartY + logoBoxHeight + 5;
+        const textEndY = renderHeaderTextLines(leftMargin, textStartY, contentWidth, 'center');
+        doc.y = textEndY + 6;
 
-      if (hasUniversity && hasInstCode) {
-        doc.fontSize(8.5).font('Helvetica-Oblique').text(
-          `Affiliated to ${String(institution.affiliated_university).trim()} | College Code: [${String(institution.institute_code).trim()}]`,
-          { width: contentWidth, align: headerAlign }
-        );
-        doc.moveDown(0.25);
-      } else if (hasUniversity) {
-        doc.fontSize(8.5).font('Helvetica-Oblique').text(
-          `Affiliated to ${String(institution.affiliated_university).trim()}`,
-          { width: contentWidth, align: headerAlign }
-        );
-        doc.moveDown(0.25);
-      } else if (hasInstCode) {
-        doc.fontSize(8.5).font('Helvetica').text(
-          `College Code: [${String(institution.institute_code).trim()}]`,
-          { width: contentWidth, align: headerAlign }
-        );
-        doc.moveDown(0.25);
-      }
-
-      // 6. Department Name (Strict Module 1 Invariant)
-      if (headerPrefs.showDepartmentName !== false) {
-        doc.fontSize(10.5).font('Helvetica-Bold').text('DEPARTMENT OF COMPUTER ENGINEERING', {
-          width: contentWidth,
-          align: 'center',
-        });
-        doc.moveDown(0.2);
+      } else {
+        // Text-only layout: Full width
+        const textEndY = renderHeaderTextLines(leftMargin, headerStartY, contentWidth, headerAlign);
+        doc.y = textEndY + 6;
       }
 
       // 7. Course / Degree

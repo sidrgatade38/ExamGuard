@@ -21,6 +21,9 @@ import {
   Sparkles,
   HelpCircle,
   Laptop,
+  Download,
+  Smartphone,
+  Shield,
 } from 'lucide-react';
 import institutionService from '../services/institutionService';
 import { useInstitutionBranding } from '../context/InstitutionBrandingContext';
@@ -104,11 +107,9 @@ export default function InstitutionSettings() {
   // Loading & Form States
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [uploadingLogo, setUploadingLogo] = useState(false);
-
-  // Active sub-view or tab: 'settings' or 'previews'
-  const [activeSubTab, setActiveSubTab] = useState('settings');
-  const [previewDevice, setPreviewDevice] = useState('paper'); // 'paper' | 'appHeader' | 'login' | 'email' | 'browser'
+  // Active sub-view or tab: 'app_branding' | 'paper_branding' | 'paper_format'
+  const [activeSubTab, setActiveSubTab] = useState('app_branding');
+  const [previewDevice, setPreviewDevice] = useState('appHeader'); // 'appHeader' | 'login' | 'browser' | 'pwaIcon'
 
   // Server persisted state snapshot
   const [persistedSettings, setPersistedSettings] = useState(null);
@@ -165,17 +166,27 @@ export default function InstitutionSettings() {
     institutional_footer: '',
   });
 
-  // Local Logo file selection & preview before upload/save
-  const [selectedLogoFile, setSelectedLogoFile] = useState(null);
-  const [localLogoPreview, setLocalLogoPreview] = useState(null);
-  const fileInputRef = useRef(null);
+  // Application Software Identity Logo state
+  const [selectedAppLogoFile, setSelectedAppLogoFile] = useState(null);
+  const [localAppLogoPreview, setLocalAppLogoPreview] = useState(null);
+  const fileInputAppRef = useRef(null);
+  const [uploadingAppLogo, setUploadingAppLogo] = useState(false);
+
+  // Question Paper College Logo state
+  const [selectedCollegeLogoFile, setSelectedCollegeLogoFile] = useState(null);
+  const [localCollegeLogoPreview, setLocalCollegeLogoPreview] = useState(null);
+  const fileInputCollegeRef = useRef(null);
+  const [uploadingCollegeLogo, setUploadingCollegeLogo] = useState(false);
+
+  // Sample PDF download state
+  const [downloadingSamplePdf, setDownloadingSamplePdf] = useState(false);
 
   // Modals & Feedback
   const [confirmModal, setConfirmModal] = useState({
     open: false,
     title: '',
     message: '',
-    actionType: null, // 'REMOVE_LOGO' | 'RESTORE_DEFAULT' | 'CANCEL_CHANGES'
+    actionType: null, // 'REMOVE_APP_LOGO' | 'REMOVE_COLLEGE_LOGO' | 'RESTORE_DEFAULT' | 'CANCEL_CHANGES'
   });
 
   const [notification, setNotification] = useState({
@@ -265,9 +276,14 @@ export default function InstitutionSettings() {
       institutional_footer: data.institutional_footer || '',
     });
 
-    setSelectedLogoFile(null);
-    setLocalLogoPreview(null);
+    setSelectedAppLogoFile(null);
+    setLocalAppLogoPreview(null);
+    setSelectedCollegeLogoFile(null);
+    setLocalCollegeLogoPreview(null);
   };
+
+  const currentAppLogoDisplayUrl = localAppLogoPreview || persistedSettings?.application_logo_url || null;
+  const currentCollegeLogoDisplayUrl = localCollegeLogoPreview || persistedSettings?.question_paper_logo_url || persistedSettings?.logo_url || null;
 
   // Compute live formatted address from current form fields
   const formattedLiveAddress = useMemo(() => {
@@ -309,7 +325,7 @@ export default function InstitutionSettings() {
   // Track whether form has unsaved changes
   const hasUnsavedChanges = useMemo(() => {
     if (!persistedSettings) return false;
-    if (selectedLogoFile) return true;
+    if (selectedAppLogoFile || selectedCollegeLogoFile) return true;
 
     // Check basic fields
     const keysToCheck = [
@@ -352,7 +368,7 @@ export default function InstitutionSettings() {
     if (p1 !== p2) return true;
 
     return false;
-  }, [formData, persistedSettings, selectedLogoFile]);
+  }, [formData, persistedSettings, selectedAppLogoFile, selectedCollegeLogoFile]);
 
   // Handle Input Changes
   const handleInputChange = (field, value) => {
@@ -372,72 +388,130 @@ export default function InstitutionSettings() {
     }));
   };
 
-  // Handle Logo File Selection & Validation with safe client-side optimization
-  const handleLogoFileSelect = async (e) => {
+  // Handle Application Logo Selection
+  const handleAppLogoFileSelect = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // 1. Validate file size (max 5 MB)
     const MAX_SIZE = 5 * 1024 * 1024;
     if (file.size > MAX_SIZE) {
       showNotification('error', `Selected file size (${(file.size / (1024 * 1024)).toFixed(1)} MB) exceeds 5 MB limit.`);
-      if (fileInputRef.current) fileInputRef.current.value = '';
+      if (fileInputAppRef.current) fileInputAppRef.current.value = '';
       return;
     }
 
-    // 2. Validate file type
     const validMimes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
     if (!validMimes.includes(file.type)) {
       showNotification('error', 'Unsupported file format. Please upload a PNG, JPG, or WEBP image.');
-      if (fileInputRef.current) fileInputRef.current.value = '';
+      if (fileInputAppRef.current) fileInputAppRef.current.value = '';
       return;
     }
 
-    // 3. Optimize high-resolution photo/image if large
     const processedFile = await optimizeLogoFile(file);
-    setSelectedLogoFile(processedFile);
+    setSelectedAppLogoFile(processedFile);
 
-    // Create local preview URL
     const reader = new FileReader();
     reader.onload = (event) => {
-      setLocalLogoPreview(event.target.result);
+      setLocalAppLogoPreview(event.target.result);
       const optNotice = processedFile.size < file.size
         ? ` (Optimized for web: ${(file.size / 1024).toFixed(0)}KB → ${(processedFile.size / 1024).toFixed(0)}KB)`
         : '';
-      showNotification('success', `Logo preview ready: ${file.name}${optNotice}. Save to apply globally.`);
+      showNotification('success', `Application logo preview ready: ${file.name}${optNotice}. Save or apply to activate.`);
     };
     reader.readAsDataURL(processedFile);
   };
 
-  // Upload the selected logo immediately or as part of save
-  const handleUploadLogoOnly = async () => {
-    if (!selectedLogoFile) return;
-    setUploadingLogo(true);
+  // Upload Application Logo Only
+  const handleUploadAppLogoOnly = async () => {
+    if (!selectedAppLogoFile) return;
+    setUploadingAppLogo(true);
     try {
-      const result = await institutionService.uploadLogo(selectedLogoFile);
+      const result = await institutionService.uploadApplicationLogo(selectedAppLogoFile);
       setPersistedSettings(result.settings);
       populateFormFromData(result.settings);
       applyUpdatedBranding(result.settings);
-      showNotification('success', 'College logo uploaded and applied globally!');
+      showNotification('success', 'Application logo uploaded and applied to ExamGuard software identity!');
     } catch (err) {
-      showNotification('error', err.response?.data?.message || err.message || 'Failed to upload college logo.');
+      showNotification('error', err.response?.data?.message || err.message || 'Failed to upload application logo.');
     } finally {
-      setUploadingLogo(false);
+      setUploadingAppLogo(false);
     }
   };
 
-  // Save full settings & logo if selected
+  // Handle Question Paper College Logo Selection
+  const handleCollegeLogoFileSelect = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const MAX_SIZE = 5 * 1024 * 1024;
+    if (file.size > MAX_SIZE) {
+      showNotification('error', `Selected file size (${(file.size / (1024 * 1024)).toFixed(1)} MB) exceeds 5 MB limit.`);
+      if (fileInputCollegeRef.current) fileInputCollegeRef.current.value = '';
+      return;
+    }
+
+    const validMimes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
+    if (!validMimes.includes(file.type)) {
+      showNotification('error', 'Unsupported file format. Please upload a PNG, JPG, or WEBP image.');
+      if (fileInputCollegeRef.current) fileInputCollegeRef.current.value = '';
+      return;
+    }
+
+    const processedFile = await optimizeLogoFile(file);
+    setSelectedCollegeLogoFile(processedFile);
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      setLocalCollegeLogoPreview(event.target.result);
+      const optNotice = processedFile.size < file.size
+        ? ` (Optimized for web: ${(file.size / 1024).toFixed(0)}KB → ${(processedFile.size / 1024).toFixed(0)}KB)`
+        : '';
+      showNotification('success', `College logo preview ready: ${file.name}${optNotice}. Save or apply to activate on question papers.`);
+    };
+    reader.readAsDataURL(processedFile);
+  };
+
+  // Upload College Logo Only
+  const handleUploadCollegeLogoOnly = async () => {
+    if (!selectedCollegeLogoFile) return;
+    setUploadingCollegeLogo(true);
+    try {
+      const result = await institutionService.uploadQuestionPaperLogo(selectedCollegeLogoFile);
+      setPersistedSettings(result.settings);
+      populateFormFromData(result.settings);
+      applyUpdatedBranding(result.settings);
+      showNotification('success', 'Official college logo uploaded and applied to examination papers!');
+    } catch (err) {
+      showNotification('error', err.response?.data?.message || err.message || 'Failed to upload college logo.');
+    } finally {
+      setUploadingCollegeLogo(false);
+    }
+  };
+
+  // Download Sample PDF Handler
+  const handleDownloadSamplePdf = async () => {
+    setDownloadingSamplePdf(true);
+    try {
+      await institutionService.downloadSamplePdf();
+      showNotification('success', 'Sample examination question paper PDF generated and downloaded successfully!');
+    } catch (err) {
+      showNotification('error', 'Failed to generate sample PDF: ' + (err.message || 'Server error'));
+    } finally {
+      setDownloadingSamplePdf(false);
+    }
+  };
+
+  // Save full settings & any selected logos
   const handleSaveGlobal = async () => {
     setSubmitting(true);
     try {
-      // 1. If a new logo file was selected, upload it first
-      let latestSettings = persistedSettings;
-      if (selectedLogoFile) {
-        const logoRes = await institutionService.uploadLogo(selectedLogoFile);
-        latestSettings = logoRes.settings;
+      if (selectedAppLogoFile) {
+        await institutionService.uploadApplicationLogo(selectedAppLogoFile);
+      }
+      if (selectedCollegeLogoFile) {
+        await institutionService.uploadQuestionPaperLogo(selectedCollegeLogoFile);
       }
 
-      // 2. Prepare payload
       const payload = {
         ...formData,
         established_year: formData.established_year ? parseInt(formData.established_year, 10) : null,
@@ -447,9 +521,9 @@ export default function InstitutionSettings() {
       setPersistedSettings(result.settings);
       populateFormFromData(result.settings);
       applyUpdatedBranding(result.settings);
-      showNotification('success', 'Institutional configuration saved and applied globally across ExamGuard!');
+      showNotification('success', 'Institutional configuration and branding saved and applied globally across ExamGuard!');
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Failed to save institutional configuration.';
+      const msg = err.response?.data?.message || err.message || 'Failed to save configuration.';
       showNotification('error', msg);
     } finally {
       setSubmitting(false);
@@ -461,14 +535,27 @@ export default function InstitutionSettings() {
     const action = confirmModal.actionType;
     setConfirmModal({ open: false, title: '', message: '', actionType: null });
 
-    if (action === 'REMOVE_LOGO') {
+    if (action === 'REMOVE_APP_LOGO') {
       try {
         setSubmitting(true);
-        const result = await institutionService.removeLogo();
+        const result = await institutionService.removeApplicationLogo();
         setPersistedSettings(result.settings);
         populateFormFromData(result.settings);
         applyUpdatedBranding(result.settings);
-        showNotification('success', 'College logo removed. Default ExamGuard emblem restored.');
+        showNotification('success', 'Application logo removed. Default ExamGuard shield emblem restored.');
+      } catch (err) {
+        showNotification('error', err.message || 'Failed to remove application logo.');
+      } finally {
+        setSubmitting(false);
+      }
+    } else if (action === 'REMOVE_COLLEGE_LOGO' || action === 'REMOVE_LOGO') {
+      try {
+        setSubmitting(true);
+        const result = await institutionService.removeQuestionPaperLogo();
+        setPersistedSettings(result.settings);
+        populateFormFromData(result.settings);
+        applyUpdatedBranding(result.settings);
+        showNotification('success', 'College logo removed from examination papers.');
       } catch (err) {
         showNotification('error', err.message || 'Failed to remove college logo.');
       } finally {
@@ -506,8 +593,6 @@ export default function InstitutionSettings() {
     );
   }
 
-  // Current active logo URL: prefer unsaved local preview, then persisted server logo
-  const currentLogoDisplayUrl = localLogoPreview || persistedSettings?.logo_url || null;
 
   return (
     <div style={styles.container}>
@@ -621,84 +706,102 @@ export default function InstitutionSettings() {
         </div>
       )}
 
-      {/* Sub-Tabs: Configuration vs Live Branding Previews */}
+      {/* Sub-Tabs: Application Branding vs Question Paper Branding vs Paper Format & Preview */}
       <div style={styles.tabBar}>
         <button
           type="button"
-          onClick={() => setActiveSubTab('settings')}
-          style={activeSubTab === 'settings' ? { ...styles.tabBtn, ...styles.tabBtnActive } : styles.tabBtn}
+          onClick={() => setActiveSubTab('app_branding')}
+          style={activeSubTab === 'app_branding' ? { ...styles.tabBtn, ...styles.tabBtnActive } : styles.tabBtn}
         >
-          <Building2 size={16} />
-          <span>Configuration Settings</span>
+          <Shield size={16} />
+          <span>1. Application Branding & PWA</span>
         </button>
 
         <button
           type="button"
-          onClick={() => setActiveSubTab('previews')}
-          style={activeSubTab === 'previews' ? { ...styles.tabBtn, ...styles.tabBtnActive } : styles.tabBtn}
+          onClick={() => setActiveSubTab('paper_branding')}
+          style={activeSubTab === 'paper_branding' ? { ...styles.tabBtn, ...styles.tabBtnActive } : styles.tabBtn}
         >
-          <Eye size={16} />
-          <span>Live Branding Previews</span>
+          <Building2 size={16} />
+          <span>2. Question Paper Branding</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveSubTab('paper_format')}
+          style={activeSubTab === 'paper_format' ? { ...styles.tabBtn, ...styles.tabBtnActive } : styles.tabBtn}
+        >
+          <FileText size={16} />
+          <span>3. Paper Format & Live Preview</span>
           {hasUnsavedChanges && <span style={styles.previewTag}>Live Unsaved</span>}
         </button>
       </div>
 
       {/* ============================================================== */}
-      {/* VIEW 1: CONFIGURATION SETTINGS                                */}
+      {/* TAB 1: APPLICATION BRANDING & PWA                              */}
       {/* ============================================================== */}
-      {activeSubTab === 'settings' && (
+      {activeSubTab === 'app_branding' && (
         <div style={styles.formGrid}>
-          {/* SECTION A: Institutional Branding & Logo */}
+          {/* Scope Notice Banner */}
+          <div style={styles.scopeNoticeBannerApp}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <Shield size={20} color="#2563eb" />
+              <div>
+                <strong style={{ fontSize: '13.5px', color: '#1e3a8a' }}>Application Identity & PWA Scope: </strong>
+                <span style={{ fontSize: '12.5px', color: '#3b82f6' }}>
+                  Configure the ExamGuard software logo, navigation header brand, login page emblem, browser favicon, and PWA launcher icons. This is completely separate from question paper branding.
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Section 1: Application Logo Management */}
           <section style={styles.card}>
             <div style={styles.cardHeader}>
               <div style={styles.cardHeaderTitleRow}>
-                <Building2 size={18} color="#2563eb" />
-                <h2 style={styles.cardTitle}>A. Institutional Branding & College Logo</h2>
+                <ShieldCheck size={18} color="#2563eb" />
+                <h2 style={styles.cardTitle}>Application Software Logo & Favicon</h2>
               </div>
-              {persistedSettings?.updated_at && (
-                <span style={styles.timestampBadge}>
-                  Last updated: {new Date(persistedSettings.updated_at).toLocaleString()}
-                </span>
-              )}
+              <span style={styles.badgePwa}>PWA Connected</span>
             </div>
 
             <div style={styles.brandingBody}>
-              {/* Left: Logo Preview Box */}
+              {/* Left: App Logo Preview Box */}
               <div style={styles.logoPreviewCard}>
                 <div style={styles.logoPreviewContainer}>
-                  {currentLogoDisplayUrl ? (
+                  {currentAppLogoDisplayUrl ? (
                     <img
-                      src={currentLogoDisplayUrl}
-                      alt="College Logo Preview"
+                      src={currentAppLogoDisplayUrl}
+                      alt="Application Logo Preview"
                       style={styles.logoImagePreview}
                     />
                   ) : (
                     <div style={styles.defaultEmblemBox}>
                       <ShieldCheck size={48} color="#2563eb" />
-                      <span style={{ fontSize: '11px', color: '#64748b', marginTop: '6px' }}>
-                        Default ExamGuard Emblem
+                      <span style={{ fontSize: '11px', color: '#64748b', marginTop: '6px', fontWeight: 600 }}>
+                        Default ExamGuard Shield
                       </span>
                     </div>
                   )}
                 </div>
 
                 <div style={styles.logoActionBtnGroup}>
-                  {currentLogoDisplayUrl && (
+                  {currentAppLogoDisplayUrl && (
                     <button
                       type="button"
                       onClick={() =>
                         setConfirmModal({
                           open: true,
-                          title: 'Remove College Logo?',
-                          message: 'Are you sure you want to remove the college logo? The application will immediately revert to the default ExamGuard emblem.',
-                          actionType: 'REMOVE_LOGO',
+                          title: 'Remove Application Logo?',
+                          message: 'Are you sure you want to remove the custom application logo? The system will revert to the bundled ExamGuard shield emblem across all UI screens, PWA icons, and the favicon.',
+                          actionType: 'REMOVE_APP_LOGO',
                         })
                       }
                       style={styles.removeLogoBtn}
-                      title="Remove college logo"
+                      title="Remove application logo"
                     >
                       <Trash2 size={14} />
-                      <span>Remove Logo</span>
+                      <span>Remove App Logo</span>
                     </button>
                   )}
 
@@ -707,16 +810,16 @@ export default function InstitutionSettings() {
                     onClick={() =>
                       setConfirmModal({
                         open: true,
-                        title: 'Restore Default ExamGuard Branding?',
-                        message: 'This will reset all college names, addresses, and logo settings to the default ExamGuard institutional branding. Are you sure?',
+                        title: 'Restore Default Application Logo?',
+                        message: 'This will restore the standard ExamGuard application shield emblem for the software interface, browser tab, and PWA icons.',
                         actionType: 'RESTORE_DEFAULT',
                       })
                     }
                     style={styles.restoreDefaultBtn}
-                    title="Restore default branding"
+                    title="Restore default application logo"
                   >
                     <RotateCcw size={14} />
-                    <span>Restore Defaults</span>
+                    <span>Restore Default Logo</span>
                   </button>
                 </div>
               </div>
@@ -725,41 +828,41 @@ export default function InstitutionSettings() {
               <div style={styles.uploadControlsWrap}>
                 <input
                   type="file"
-                  ref={fileInputRef}
+                  ref={fileInputAppRef}
                   accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
-                  onChange={handleLogoFileSelect}
+                  onChange={handleAppLogoFileSelect}
                   style={{ display: 'none' }}
                 />
 
                 <div
-                  onClick={() => fileInputRef.current?.click()}
+                  onClick={() => fileInputAppRef.current?.click()}
                   style={styles.dropzone}
                 >
                   <Upload size={28} color="#2563eb" style={{ marginBottom: '8px' }} />
                   <p style={{ margin: 0, fontSize: '14px', fontWeight: 600, color: '#1e293b' }}>
-                    Click to browse or drop official college logo
+                    Click to browse or drop Application Logo
                   </p>
                   <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#64748b' }}>
                     Supported formats: <strong>PNG, JPG/JPEG, WEBP</strong> (Max 5 MB)
                   </p>
                   <p style={{ margin: '4px 0 0 0', fontSize: '11px', color: '#0369a1', fontStyle: 'italic' }}>
-                    Transparent PNG recommended for best appearance on headers and question papers.
+                    Square transparent PNG recommended (e.g. 512×512) for crisp rendering on PWA home screens and browser tabs.
                   </p>
                 </div>
 
-                {selectedLogoFile && (
+                {selectedAppLogoFile && (
                   <div style={styles.selectedFileNotice}>
                     <CheckCircle2 size={16} color="#10b981" />
                     <span style={{ fontSize: '13px', color: '#0f172a', fontWeight: 600 }}>
-                      Selected: {selectedLogoFile.name} ({(selectedLogoFile.size / 1024).toFixed(1)} KB)
+                      Selected: {selectedAppLogoFile.name} ({(selectedAppLogoFile.size / 1024).toFixed(1)} KB)
                     </span>
                     <button
                       type="button"
-                      onClick={handleUploadLogoOnly}
-                      disabled={uploadingLogo}
+                      onClick={handleUploadAppLogoOnly}
+                      disabled={uploadingAppLogo}
                       style={styles.uploadImmediateBtn}
                     >
-                      {uploadingLogo ? (
+                      {uploadingAppLogo ? (
                         <Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} />
                       ) : (
                         <Upload size={13} />
@@ -772,12 +875,326 @@ export default function InstitutionSettings() {
             </div>
           </section>
 
+          {/* Section 2: Application Identity & PWA Previews */}
+          <section style={styles.card}>
+            <div style={styles.cardHeader}>
+              <div style={styles.cardHeaderTitleRow}>
+                <Eye size={18} color="#2563eb" />
+                <h2 style={styles.cardTitle}>Application & PWA Live Previews</h2>
+              </div>
+            </div>
+
+            <div style={styles.previewTargetNav}>
+              <button
+                type="button"
+                onClick={() => setPreviewDevice('appHeader')}
+                style={previewDevice === 'appHeader' ? styles.targetBtnActive : styles.targetBtn}
+              >
+                <Laptop size={15} />
+                <span>Navigation Bar</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPreviewDevice('login')}
+                style={previewDevice === 'login' ? styles.targetBtnActive : styles.targetBtn}
+              >
+                <ShieldCheck size={15} />
+                <span>Login Screen</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPreviewDevice('browser')}
+                style={previewDevice === 'browser' ? styles.targetBtnActive : styles.targetBtn}
+              >
+                <Compass size={15} />
+                <span>Browser Tab & Favicon</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPreviewDevice('pwaIcon')}
+                style={previewDevice === 'pwaIcon' ? styles.targetBtnActive : styles.targetBtn}
+              >
+                <Smartphone size={15} />
+                <span>PWA App Icon</span>
+              </button>
+            </div>
+
+            <div style={styles.previewCanvas}>
+              {/* Navigation Bar Preview */}
+              {previewDevice === 'appHeader' && (
+                <div style={styles.simulatedAppHeaderBox}>
+                  <div style={styles.simulatedAppHeaderInner}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                      <div style={styles.brandIconSquircle}>
+                        {currentAppLogoDisplayUrl ? (
+                          <img
+                            src={currentAppLogoDisplayUrl}
+                            alt="App Logo"
+                            style={{ maxHeight: '28px', maxWidth: '36px', objectFit: 'contain' }}
+                          />
+                        ) : (
+                          <ShieldCheck size={20} color="#2563eb" />
+                        )}
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <span style={{ fontSize: '15px', fontWeight: 800, color: '#0f172a' }}>
+                            ExamGuard
+                          </span>
+                          <span style={styles.deptBadge}>COMPUTER ENGG</span>
+                        </div>
+                        <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 500 }}>
+                          Secure Question Paper Management System
+                        </span>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <div style={{ padding: '6px 12px', fontSize: '12px', fontWeight: 600, color: '#2563eb', backgroundColor: '#eff6ff', borderRadius: '6px' }}>
+                        User Management
+                      </div>
+                      <div style={{ padding: '6px 12px', fontSize: '12px', fontWeight: 500, color: '#475569' }}>
+                        Academic & Paper Config
+                      </div>
+                      <div style={{ padding: '6px 12px', fontSize: '12px', fontWeight: 600, color: '#0f172a' }}>
+                        Institution Settings
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Login Page Preview */}
+              {previewDevice === 'login' && (
+                <div style={styles.simulatedLoginCard}>
+                  <div style={{ textAlign: 'center', marginBottom: '20px' }}>
+                    <div style={styles.loginLogoIconBox}>
+                      {currentAppLogoDisplayUrl ? (
+                        <img
+                          src={currentAppLogoDisplayUrl}
+                          alt="App Logo"
+                          style={{ maxHeight: '44px', maxWidth: '80px', objectFit: 'contain' }}
+                        />
+                      ) : (
+                        <ShieldCheck size={32} color="#2563eb" />
+                      )}
+                    </div>
+                    <h2 style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', margin: '4px 0 2px 0' }}>
+                      ExamGuard
+                    </h2>
+                    <p style={{ fontSize: '12px', color: '#64748b', margin: 0 }}>
+                      Secure Question Paper Management System
+                    </p>
+                    <div style={styles.loginDeptBadge}>
+                      Department of Computer Engineering
+                    </div>
+                  </div>
+
+                  <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '16px' }}>
+                    <div style={{ height: '36px', backgroundColor: '#f1f5f9', borderRadius: '6px', marginBottom: '10px' }}></div>
+                    <div style={{ height: '36px', backgroundColor: '#f1f5f9', borderRadius: '6px', marginBottom: '14px' }}></div>
+                    <div style={{ height: '36px', backgroundColor: '#2563eb', borderRadius: '6px', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: 600 }}>
+                      Sign In
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Browser Tab & Favicon Preview */}
+              {previewDevice === 'browser' && (
+                <div style={styles.simulatedBrowserWindow}>
+                  <div style={styles.browserTitleBar}>
+                    <div style={styles.browserDots}>
+                      <span style={{ ...styles.dot, backgroundColor: '#ef4444' }}></span>
+                      <span style={{ ...styles.dot, backgroundColor: '#f59e0b' }}></span>
+                      <span style={{ ...styles.dot, backgroundColor: '#10b981' }}></span>
+                    </div>
+
+                    <div style={styles.browserTab}>
+                      {currentAppLogoDisplayUrl ? (
+                        <img
+                          src={currentAppLogoDisplayUrl}
+                          alt="Favicon"
+                          style={{ width: '16px', height: '16px', objectFit: 'contain' }}
+                        />
+                      ) : (
+                        <ShieldCheck size={16} color="#2563eb" />
+                      )}
+                      <span style={styles.browserTabTitle}>
+                        ExamGuard | Secure Question Paper System
+                      </span>
+                    </div>
+                  </div>
+
+                  <div style={{ padding: '32px', textAlign: 'center', color: '#64748b', fontSize: '13px' }}>
+                    The browser document tab favicon dynamically uses the Application Logo.
+                  </div>
+                </div>
+              )}
+
+              {/* PWA Home Screen Icon Preview */}
+              {previewDevice === 'pwaIcon' && (
+                <div style={styles.simulatedPwaMobileBox}>
+                  <div style={styles.pwaIconDisplayWrapper}>
+                    <div style={styles.pwaIconSquircle}>
+                      {currentAppLogoDisplayUrl ? (
+                        <img
+                          src={currentAppLogoDisplayUrl}
+                          alt="PWA Icon"
+                          style={{ width: '64px', height: '64px', objectFit: 'contain', borderRadius: '12px' }}
+                        />
+                      ) : (
+                        <ShieldCheck size={48} color="#2563eb" />
+                      )}
+                    </div>
+                    <span style={{ fontSize: '12px', fontWeight: 600, color: '#1e293b', marginTop: '8px' }}>
+                      ExamGuard
+                    </span>
+                  </div>
+                  <div style={{ marginTop: '16px', fontSize: '12px', color: '#64748b', textAlign: 'center', maxWidth: '320px' }}>
+                    Installed Progressive Web App uses this Application Logo for device home screen launcher and standalone splash screen.
+                  </div>
+                </div>
+              )}
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* ============================================================== */}
+      {/* TAB 2: QUESTION PAPER BRANDING                                 */}
+      {/* ============================================================== */}
+      {activeSubTab === 'paper_branding' && (
+        <div style={styles.formGrid}>
+          {/* Scope Notice Banner */}
+          <div style={styles.scopeNoticeBannerPaper}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <Building2 size={20} color="#059669" />
+              <div>
+                <strong style={{ fontSize: '13.5px', color: '#065f46' }}>Question Paper Institutional Scope: </strong>
+                <span style={{ fontSize: '12.5px', color: '#047857' }}>
+                  Official college logo, managing society, affiliation, institute code, and campus address configured here are strictly dedicated to examination documents (PDFs, question paper headers, answer key headers).
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* SECTION A: Official College Logo for Examination Papers */}
+          <section style={styles.card}>
+            <div style={styles.cardHeader}>
+              <div style={styles.cardHeaderTitleRow}>
+                <Building2 size={18} color="#059669" />
+                <h2 style={styles.cardTitle}>Official College Logo (Question Papers & PDFs)</h2>
+              </div>
+              {persistedSettings?.updated_at && (
+                <span style={styles.timestampBadge}>
+                  Last updated: {new Date(persistedSettings.updated_at).toLocaleString()}
+                </span>
+              )}
+            </div>
+
+            <div style={styles.brandingBody}>
+              {/* Left: Logo Preview Box */}
+              <div style={styles.logoPreviewCard}>
+                <div style={styles.logoPreviewContainer}>
+                  {currentCollegeLogoDisplayUrl ? (
+                    <img
+                      src={currentCollegeLogoDisplayUrl}
+                      alt="College Logo Preview"
+                      style={styles.logoImagePreview}
+                    />
+                  ) : (
+                    <div style={styles.defaultEmblemBox}>
+                      <Building2 size={48} color="#94a3b8" />
+                      <span style={{ fontSize: '11px', color: '#64748b', marginTop: '6px' }}>
+                        No College Logo Set
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                <div style={styles.logoActionBtnGroup}>
+                  {currentCollegeLogoDisplayUrl && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setConfirmModal({
+                          open: true,
+                          title: 'Remove Official College Logo?',
+                          message: 'Are you sure you want to remove the college logo from examination question papers? Papers will render with header text only.',
+                          actionType: 'REMOVE_COLLEGE_LOGO',
+                        })
+                      }
+                      style={styles.removeLogoBtn}
+                      title="Remove college logo"
+                    >
+                      <Trash2 size={14} />
+                      <span>Remove Logo</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Right: Upload Dropzone & Guidelines */}
+              <div style={styles.uploadControlsWrap}>
+                <input
+                  type="file"
+                  ref={fileInputCollegeRef}
+                  accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+                  onChange={handleCollegeLogoFileSelect}
+                  style={{ display: 'none' }}
+                />
+
+                <div
+                  onClick={() => fileInputCollegeRef.current?.click()}
+                  style={styles.dropzone}
+                >
+                  <Upload size={28} color="#059669" style={{ marginBottom: '8px' }} />
+                  <p style={{ margin: 0, fontSize: '14px', fontWeight: 600, color: '#1e293b' }}>
+                    Click to browse or drop official college logo
+                  </p>
+                  <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#64748b' }}>
+                    Supported formats: <strong>PNG, JPG/JPEG, WEBP</strong> (Max 5 MB)
+                  </p>
+                  <p style={{ margin: '4px 0 0 0', fontSize: '11px', color: '#047857', fontStyle: 'italic' }}>
+                    High-resolution transparent PNG recommended for crisp vector printing on official question paper PDFs.
+                  </p>
+                </div>
+
+                {selectedCollegeLogoFile && (
+                  <div style={styles.selectedFileNotice}>
+                    <CheckCircle2 size={16} color="#10b981" />
+                    <span style={{ fontSize: '13px', color: '#0f172a', fontWeight: 600 }}>
+                      Selected: {selectedCollegeLogoFile.name} ({(selectedCollegeLogoFile.size / 1024).toFixed(1)} KB)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleUploadCollegeLogoOnly}
+                      disabled={uploadingCollegeLogo}
+                      style={styles.uploadImmediateBtn}
+                    >
+                      {uploadingCollegeLogo ? (
+                        <Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} />
+                      ) : (
+                        <Upload size={13} />
+                      )}
+                      <span>Upload & Apply to Papers</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+
           {/* SECTION B: Basic College Information */}
           <section style={styles.card}>
             <div style={styles.cardHeader}>
               <div style={styles.cardHeaderTitleRow}>
                 <Info size={18} color="#2563eb" />
-                <h2 style={styles.cardTitle}>B. Basic College Information</h2>
+                <h2 style={styles.cardTitle}>Basic College Information</h2>
               </div>
             </div>
 
@@ -890,7 +1307,7 @@ export default function InstitutionSettings() {
             <div style={styles.cardHeader}>
               <div style={styles.cardHeaderTitleRow}>
                 <Compass size={18} color="#2563eb" />
-                <h2 style={styles.cardTitle}>C. College Address</h2>
+                <h2 style={styles.cardTitle}>College Address</h2>
               </div>
             </div>
 
@@ -984,7 +1401,6 @@ export default function InstitutionSettings() {
               </div>
             </div>
 
-            {/* Live Formatted Address Output Preview */}
             <div style={styles.formattedAddressBox}>
               <span style={{ fontSize: '11px', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
                 Constructed Institutional Address:
@@ -1000,12 +1416,11 @@ export default function InstitutionSettings() {
             <div style={styles.cardHeader}>
               <div style={styles.cardHeaderTitleRow}>
                 <Lock size={18} color="#2563eb" />
-                <h2 style={styles.cardTitle}>D. Academic Department & Examination Cell</h2>
+                <h2 style={styles.cardTitle}>Academic Department & Examination Cell</h2>
               </div>
             </div>
 
             <div style={styles.fieldGrid}>
-              {/* Department Name: STRICTLY FIXED */}
               <div style={{ ...styles.fieldGroup, gridColumn: 'span 2' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
                   <label style={styles.label}>Academic Department Scope (Locked)</label>
@@ -1082,13 +1497,33 @@ export default function InstitutionSettings() {
               </div>
             </div>
           </section>
+        </div>
+      )}
 
-          {/* SECTION E: Question Paper Header Configuration */}
+      {/* ============================================================== */}
+      {/* TAB 3: PAPER FORMAT & LIVE PREVIEW                             */}
+      {/* ============================================================== */}
+      {activeSubTab === 'paper_format' && (
+        <div style={styles.formGrid}>
+          {/* Scope Notice Banner */}
+          <div style={styles.scopeNoticeBannerFormat}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <FileText size={20} color="#7c3aed" />
+              <div>
+                <strong style={{ fontSize: '13.5px', color: '#5b21b6' }}>Question Paper Header Formatting & PDF Verification: </strong>
+                <span style={{ fontSize: '12.5px', color: '#6d28d9' }}>
+                  Customize header layout preferences, alignments, and generate an authentic sample Question Paper PDF with mock Computer Engineering questions to verify perfect two-column alignment and zero overlap.
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Header Preferences Card */}
           <section style={styles.card}>
             <div style={styles.cardHeader}>
               <div style={styles.cardHeaderTitleRow}>
-                <FileText size={18} color="#2563eb" />
-                <h2 style={styles.cardTitle}>E. Question Paper Header & Formatting Configuration</h2>
+                <FileText size={18} color="#7c3aed" />
+                <h2 style={styles.cardTitle}>Question Paper Header & Formatting Configuration</h2>
               </div>
             </div>
 
@@ -1194,8 +1629,8 @@ export default function InstitutionSettings() {
                   onChange={(e) => handleHeaderPrefChange('logoAlignment', e.target.value)}
                   style={styles.select}
                 >
-                  <option value="left">Left Aligned</option>
-                  <option value="center">Centered</option>
+                  <option value="left">Left Aligned (Two-Column Layout)</option>
+                  <option value="center">Centered (Top Stacked Layout)</option>
                 </select>
               </div>
 
@@ -1225,15 +1660,51 @@ export default function InstitutionSettings() {
                 </span>
               </div>
             </div>
+          </section>
 
-            {/* Live Paper Header Preview Inside Section E */}
+          {/* Section: Download Sample PDF Verification & Live Preview */}
+          <section style={styles.card}>
+            <div style={styles.cardHeader}>
+              <div style={styles.cardHeaderTitleRow}>
+                <Download size={18} color="#2563eb" />
+                <h2 style={styles.cardTitle}>Sample Question Paper PDF Verification</h2>
+              </div>
+              <span style={styles.timestampBadge}>PDFKit Dynamic Engine</span>
+            </div>
+
+            {/* Sample PDF Download Box */}
+            <div style={styles.samplePdfDownloadBox}>
+              <div style={{ flex: 1 }}>
+                <h4 style={{ margin: '0 0 6px 0', fontSize: '15px', fontWeight: 700, color: '#1e3a8a' }}>
+                  Verify Real PDF Alignment & Bounding Boxes
+                </h4>
+                <p style={{ margin: 0, fontSize: '13px', color: '#3b82f6', lineHeight: 1.5 }}>
+                  Download an authentic sample examination PDF with mock Computer Engineering questions rendered by the backend engine using active institutional branding settings. Check that logo, society, college name, university, and subject titles are cleanly separated with zero overlap.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleDownloadSamplePdf}
+                disabled={downloadingSamplePdf}
+                style={styles.downloadPdfBtn}
+              >
+                {downloadingSamplePdf ? (
+                  <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} />
+                ) : (
+                  <Download size={16} />
+                )}
+                <span>{downloadingSamplePdf ? 'Generating PDF...' : 'Download Sample PDF'}</span>
+              </button>
+            </div>
+
+            {/* Live Paper Header Interactive Preview */}
             <div style={{ marginTop: '24px' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-                <span style={{ fontSize: '13px', fontWeight: 700, color: '#1e293b' }}>
+                <span style={{ fontSize: '14px', fontWeight: 700, color: '#1e293b' }}>
                   Live Question Paper Header Preview:
                 </span>
-                <span style={{ fontSize: '11px', color: '#64748b' }}>
-                  Updates dynamically as you type or adjust toggles above
+                <span style={{ fontSize: '12px', color: '#64748b' }}>
+                  Reflects two-column or centered layout as configured above
                 </span>
               </div>
               <QuestionPaperHeaderPreview
@@ -1241,256 +1712,11 @@ export default function InstitutionSettings() {
                   ...formData,
                   formatted_address: formattedLiveAddress,
                 }}
-                logoPreviewUrl={currentLogoDisplayUrl}
+                logoPreviewUrl={currentCollegeLogoDisplayUrl}
                 compact={false}
               />
             </div>
           </section>
-        </div>
-      )}
-
-      {/* ============================================================== */}
-      {/* VIEW 2: COMPREHENSIVE LIVE BRANDING PREVIEWS                   */}
-      {/* ============================================================== */}
-      {activeSubTab === 'previews' && (
-        <div style={styles.previewsWrapper}>
-          {/* Device / Target Selector */}
-          <div style={styles.previewTargetNav}>
-            <button
-              type="button"
-              onClick={() => setPreviewDevice('paper')}
-              style={previewDevice === 'paper' ? styles.targetBtnActive : styles.targetBtn}
-            >
-              <FileText size={15} />
-              <span>Question Paper Header</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setPreviewDevice('appHeader')}
-              style={previewDevice === 'appHeader' ? styles.targetBtnActive : styles.targetBtn}
-            >
-              <Laptop size={15} />
-              <span>Application Navigation Bar</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setPreviewDevice('login')}
-              style={previewDevice === 'login' ? styles.targetBtnActive : styles.targetBtn}
-            >
-              <ShieldCheck size={15} />
-              <span>Login & Public Branding</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setPreviewDevice('email')}
-              style={previewDevice === 'email' ? styles.targetBtnActive : styles.targetBtn}
-            >
-              <Mail size={15} />
-              <span>Notification Email Header</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setPreviewDevice('browser')}
-              style={previewDevice === 'browser' ? styles.targetBtnActive : styles.targetBtn}
-            >
-              <Compass size={15} />
-              <span>Browser Tab & Favicon</span>
-            </button>
-          </div>
-
-          {/* PREVIEW CONTAINER */}
-          <div style={styles.previewCanvas}>
-            {/* 1. Question Paper Header Preview */}
-            {previewDevice === 'paper' && (
-              <div style={{ maxWidth: '800px', margin: '0 auto', width: '100%' }}>
-                <QuestionPaperHeaderPreview
-                  settings={{
-                    ...formData,
-                    formatted_address: formattedLiveAddress,
-                  }}
-                  logoPreviewUrl={currentLogoDisplayUrl}
-                />
-              </div>
-            )}
-
-            {/* 2. Application Navigation Bar Preview */}
-            {previewDevice === 'appHeader' && (
-              <div style={styles.simulatedAppHeaderBox}>
-                <div style={styles.simulatedAppHeaderInner}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <div style={styles.brandIconSquircle}>
-                      {currentLogoDisplayUrl ? (
-                        <img
-                          src={currentLogoDisplayUrl}
-                          alt="College Logo"
-                          style={{ maxHeight: '28px', maxWidth: '36px', objectFit: 'contain' }}
-                        />
-                      ) : (
-                        <ShieldCheck size={20} color="#2563eb" />
-                      )}
-                    </div>
-                    <div style={{ display: 'flex', flexDirection: 'column' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span style={{ fontSize: '15px', fontWeight: 800, color: '#0f172a' }}>
-                          ExamGuard
-                        </span>
-                        <span style={styles.deptBadge}>COMPUTER ENGG</span>
-                      </div>
-                      <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 500 }}>
-                        {formData.college_name
-                          ? `${formData.college_short_name ? `${formData.college_short_name} • ` : ''}${formData.college_name}`
-                          : 'Secure Question Paper Management System'}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Simulated Nav Tabs */}
-                  <div style={{ display: 'flex', gap: '8px' }}>
-                    <div style={{ padding: '6px 12px', fontSize: '12px', fontWeight: 600, color: '#2563eb', backgroundColor: '#eff6ff', borderRadius: '6px' }}>
-                      User Management
-                    </div>
-                    <div style={{ padding: '6px 12px', fontSize: '12px', fontWeight: 500, color: '#475569' }}>
-                      Academic & Paper Config
-                    </div>
-                    <div style={{ padding: '6px 12px', fontSize: '12px', fontWeight: 600, color: '#0f172a' }}>
-                      Institution Settings
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* 3. Login Page Branding Preview */}
-            {previewDevice === 'login' && (
-              <div style={styles.simulatedLoginCard}>
-                <div style={{ textAlign: 'center', marginBottom: '20px' }}>
-                  <div style={styles.loginLogoIconBox}>
-                    {currentLogoDisplayUrl ? (
-                      <img
-                        src={currentLogoDisplayUrl}
-                        alt="College Logo"
-                        style={{ maxHeight: '44px', maxWidth: '80px', objectFit: 'contain' }}
-                      />
-                    ) : (
-                      <ShieldCheck size={32} color="#2563eb" />
-                    )}
-                  </div>
-                  {formData.college_name && (
-                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.4px', marginTop: '8px' }}>
-                      {formData.college_name}
-                    </div>
-                  )}
-                  <h2 style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', margin: '4px 0 2px 0' }}>
-                    ExamGuard
-                  </h2>
-                  <p style={{ fontSize: '12px', color: '#64748b', margin: 0 }}>
-                    Secure Question Paper Management System
-                  </p>
-                  <div style={styles.loginDeptBadge}>
-                    Department of Computer Engineering
-                  </div>
-                </div>
-
-                <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '16px' }}>
-                  <div style={{ height: '36px', backgroundColor: '#f1f5f9', borderRadius: '6px', marginBottom: '10px' }}></div>
-                  <div style={{ height: '36px', backgroundColor: '#f1f5f9', borderRadius: '6px', marginBottom: '14px' }}></div>
-                  <div style={{ height: '36px', backgroundColor: '#2563eb', borderRadius: '6px', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: 600 }}>
-                    Sign In
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* 4. Email Header Preview */}
-            {previewDevice === 'email' && (
-              <div style={styles.simulatedEmailCard}>
-                {/* Email Header */}
-                <div style={styles.emailHeaderBar}>
-                  {currentLogoDisplayUrl && (
-                    <img
-                      src={currentLogoDisplayUrl}
-                      alt="College Logo"
-                      style={{ maxHeight: '40px', maxWidth: '120px', objectFit: 'contain', marginBottom: '10px' }}
-                    />
-                  )}
-                  {formData.college_name && (
-                    <div style={{ fontSize: '11px', color: '#94a3b8', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '2px' }}>
-                      {formData.college_name}
-                    </div>
-                  )}
-                  <h3 style={{ margin: 0, fontSize: '20px', fontWeight: 800, color: '#ffffff' }}>
-                    ExamGuard
-                  </h3>
-                  <p style={{ margin: '4px 0 0 0', fontSize: '11px', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
-                    Department of Computer Engineering • {formData.examination_cell_name || 'Examination Cell'}
-                  </p>
-                </div>
-
-                {/* Email Content Sample */}
-                <div style={{ padding: '24px' }}>
-                  <div style={{ display: 'inline-block', backgroundColor: '#e0f2fe', color: '#0369a1', fontSize: '10px', fontWeight: 700, padding: '3px 8px', borderRadius: '4px', textTransform: 'uppercase', marginBottom: '12px' }}>
-                    PAPER_SUBMITTED
-                  </div>
-                  <h4 style={{ margin: '0 0 10px 0', fontSize: '16px', color: '#0f172a' }}>
-                    Question Paper Submission Confirmation
-                  </h4>
-                  <p style={{ margin: 0, fontSize: '13px', color: '#334155', lineHeight: 1.5 }}>
-                    Dear Faculty Member, your question paper for <strong>Design and Analysis of Algorithms (Set A)</strong> has been cryptographically sealed and submitted.
-                  </p>
-                </div>
-
-                {/* Email Footer */}
-                <div style={styles.emailFooterBar}>
-                  {formData.college_name && <strong>{formData.college_name}<br /></strong>}
-                  Department of Computer Engineering • {formData.examination_cell_name || 'Examination Cell'}
-                  {formData.examination_cell_email && (
-                    <div>Email: {formData.examination_cell_email}</div>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* 5. Browser Tab & Favicon Preview */}
-            {previewDevice === 'browser' && (
-              <div style={styles.simulatedBrowserWindow}>
-                <div style={styles.browserTitleBar}>
-                  <div style={styles.browserDots}>
-                    <span style={{ ...styles.dot, backgroundColor: '#ef4444' }}></span>
-                    <span style={{ ...styles.dot, backgroundColor: '#f59e0b' }}></span>
-                    <span style={{ ...styles.dot, backgroundColor: '#10b981' }}></span>
-                  </div>
-
-                  {/* Browser Tab */}
-                  <div style={styles.browserTab}>
-                    {currentLogoDisplayUrl ? (
-                      <img
-                        src={currentLogoDisplayUrl}
-                        alt="Favicon"
-                        style={{ width: '16px', height: '16px', objectFit: 'contain' }}
-                      />
-                    ) : (
-                      <ShieldCheck size={16} color="#2563eb" />
-                    )}
-                    <span style={styles.browserTabTitle}>
-                      {formData.college_short_name
-                        ? `ExamGuard | ${formData.college_short_name}`
-                        : formData.college_name
-                        ? `ExamGuard | ${formData.college_name}`
-                        : 'ExamGuard - Secure Examination Management'}
-                    </span>
-                  </div>
-                </div>
-
-                <div style={{ padding: '32px', textAlign: 'center', color: '#64748b', fontSize: '13px' }}>
-                  The browser document title and tab favicon update dynamically based on the configured college short name and uploaded logo.
-                </div>
-              </div>
-            )}
-          </div>
         </div>
       )}
 
@@ -2139,5 +2365,87 @@ const styles = {
     border: 'none',
     borderRadius: '6px',
     cursor: 'pointer',
+  },
+  scopeNoticeBannerApp: {
+    backgroundColor: '#eff6ff',
+    border: '1px solid #bfdbfe',
+    borderRadius: '8px',
+    padding: '12px 18px',
+  },
+  scopeNoticeBannerPaper: {
+    backgroundColor: '#ecfdf5',
+    border: '1px solid #a7f3d0',
+    borderRadius: '8px',
+    padding: '12px 18px',
+  },
+  scopeNoticeBannerFormat: {
+    backgroundColor: '#f5f3ff',
+    border: '1px solid #ddd6fe',
+    borderRadius: '8px',
+    padding: '12px 18px',
+  },
+  badgePwa: {
+    fontSize: '11px',
+    fontWeight: 700,
+    backgroundColor: '#e0f2fe',
+    color: '#0369a1',
+    padding: '3px 8px',
+    borderRadius: '4px',
+    letterSpacing: '0.4px',
+  },
+  samplePdfDownloadBox: {
+    backgroundColor: '#eff6ff',
+    border: '1px solid #bfdbfe',
+    borderRadius: '8px',
+    padding: '18px 20px',
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: '20px',
+    flexWrap: 'wrap',
+  },
+  downloadPdfBtn: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    padding: '10px 20px',
+    fontSize: '13.5px',
+    fontWeight: 700,
+    backgroundColor: '#2563eb',
+    color: '#ffffff',
+    border: 'none',
+    borderRadius: '6px',
+    cursor: 'pointer',
+    boxShadow: '0 2px 6px rgba(37,99,235,0.25)',
+    whiteSpace: 'nowrap',
+  },
+  simulatedPwaMobileBox: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: '30px 20px',
+  },
+  pwaIconDisplayWrapper: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: '20px 24px',
+    backgroundColor: '#ffffff',
+    borderRadius: '24px',
+    boxShadow: '0 8px 24px rgba(0,0,0,0.08)',
+    border: '1px solid #e2e8f0',
+  },
+  pwaIconSquircle: {
+    width: '76px',
+    height: '76px',
+    borderRadius: '16px',
+    backgroundColor: '#eff6ff',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxShadow: '0 4px 12px rgba(37,99,235,0.15)',
+    border: '1px solid #bfdbfe',
   },
 };

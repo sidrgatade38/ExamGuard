@@ -15,6 +15,7 @@ import { useInstitutionBranding } from '../context/InstitutionBrandingContext';
  */
 export default function InstitutionLogo({
   src,
+  variant = 'app', // 'app' (ExamGuard software identity) | 'paper' (College exam paper logo)
   alt = 'Institutional Logo',
   size = 28,
   maxHeight = 36,
@@ -24,9 +25,19 @@ export default function InstitutionLogo({
   showFallbackOnMissing = true,
   className = '',
 }) {
-  const { branding } = useInstitutionBranding();
-  const effectiveSrc = src !== undefined ? src : (branding?.logo_url || null);
-  const collegeName = branding?.college_name || 'ExamGuard';
+  const { branding, applicationBranding, questionPaperBranding } = useInstitutionBranding();
+  
+  // Resolve source based on specified variant
+  let resolvedVariantSrc = null;
+  if (variant === 'paper') {
+    resolvedVariantSrc = questionPaperBranding?.logo_url || branding?.logo_url || null;
+  } else {
+    // Default to 'app' variant for software identity
+    resolvedVariantSrc = applicationBranding?.logo_url || branding?.app_logo_url || null;
+  }
+
+  const effectiveSrc = src !== undefined ? src : resolvedVariantSrc;
+  const collegeName = (variant === 'paper' ? questionPaperBranding?.college_name : null) || branding?.college_name || 'ExamGuard';
 
   const [loadError, setLoadError] = useState(false);
   const prevSrcRef = useRef(effectiveSrc);

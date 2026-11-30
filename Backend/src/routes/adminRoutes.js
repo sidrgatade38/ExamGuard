@@ -50,12 +50,26 @@ router.get('/question-papers', adminController.getQuestionPapers);
 router.post('/question-papers/:id/approval', adminController.approveQuestionPaper);
 
 // ============================================================================
-// Institutional Branding & College Configuration Routes (Module 28)
+// Institutional Branding & College Configuration Routes (Module 28 & 30)
 // ============================================================================
 router.get('/institution/settings', institutionController.getAdminSettings);
 router.put('/institution/settings', institutionController.updateAdminSettings);
+
+// Legacy Question Paper Logo endpoints (backwards compatibility)
 router.post('/institution/logo', handleLogoUpload, institutionController.uploadLogo);
 router.delete('/institution/logo', institutionController.removeLogo);
+
+// Dedicated Question Paper College Logo endpoints
+router.post('/institution/question-paper-logo', handleLogoUpload, institutionController.uploadQuestionPaperLogo);
+router.delete('/institution/question-paper-logo', institutionController.removeQuestionPaperLogo);
+
+// Dedicated Application Logo endpoints (independent software identity)
+router.post('/institution/application-logo', handleLogoUpload, institutionController.uploadApplicationLogo);
+router.delete('/institution/application-logo', institutionController.removeApplicationLogo);
+
+// Sample Question Paper PDF Generator (for administrator visual verification)
+router.get('/institution/sample-pdf', institutionController.generateSamplePdf);
+
 router.post('/institution/reset-branding', institutionController.restoreDefaultBranding);
 
 module.exports = router;

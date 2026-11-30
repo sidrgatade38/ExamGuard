@@ -30,13 +30,13 @@ const institutionService = {
   },
 
   /**
-   * Uploads college logo image file (Admin only).
+   * Uploads college logo image file for examination papers (Admin only).
    * @param {File} file - Image file (PNG, JPG, WEBP, <= 5MB)
    */
-  async uploadLogo(file) {
+  async uploadQuestionPaperLogo(file) {
     const formData = new FormData();
     formData.append('logo', file);
-    const response = await api.post('/admin/institution/logo', formData, {
+    const response = await api.post('/admin/institution/question-paper-logo', formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
@@ -45,11 +45,69 @@ const institutionService = {
   },
 
   /**
-   * Removes college logo and restores default ExamGuard emblem (Admin only).
+   * Removes college logo from question papers (Admin only).
+   */
+  async removeQuestionPaperLogo() {
+    const response = await api.delete('/admin/institution/question-paper-logo');
+    return response.data;
+  },
+
+  /**
+   * Uploads independent application software identity logo (Admin only).
+   * Used for application navigation header, login screen, browser favicon, and PWA icons.
+   * @param {File} file - Image file (PNG, JPG, WEBP, <= 5MB)
+   */
+  async uploadApplicationLogo(file) {
+    const formData = new FormData();
+    formData.append('logo', file);
+    const response = await api.post('/admin/institution/application-logo', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return response.data;
+  },
+
+  /**
+   * Removes application logo and restores default ExamGuard shield emblem (Admin only).
+   */
+  async removeApplicationLogo() {
+    const response = await api.delete('/admin/institution/application-logo');
+    return response.data;
+  },
+
+  /**
+   * Downloads a real sample examination question paper PDF rendered server-side
+   * using the active institutional branding configuration (Admin only).
+   */
+  async downloadSamplePdf() {
+    const response = await api.get('/admin/institution/sample-pdf', {
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'application/pdf' });
+    const downloadUrl = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = downloadUrl;
+    link.download = 'Sample_Question_Paper_Preview.pdf';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(downloadUrl);
+  },
+
+  /**
+   * Legacy upload logo (delegates to question paper logo).
+   */
+  async uploadLogo(file) {
+    return this.uploadQuestionPaperLogo(file);
+  },
+
+  /**
+   * Legacy remove logo (delegates to question paper logo).
    */
   async removeLogo() {
-    const response = await api.delete('/admin/institution/logo');
-    return response.data;
+    return this.removeQuestionPaperLogo();
   },
 
   /**

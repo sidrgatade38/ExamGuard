@@ -43,11 +43,26 @@ const DEFAULT_INSTITUTION_SETTINGS = {
   examination_cell_name: 'Examination Cell',
   examination_cell_email: '',
   examination_cell_phone: '',
+  // Legacy & Question Paper Branding Fields
   logo_storage_path: null,
   favicon_storage_path: null,
   logo_url: null,
   favicon_url: null,
   logo_version: 1,
+  question_paper_logo_storage_path: null,
+  question_paper_logo_version: 1,
+  question_paper_logo_url: null,
+  // Application Branding Fields (Independent software identity)
+  application_logo_storage_path: null,
+  application_logo_version: 1,
+  application_favicon_storage_path: null,
+  application_logo_url: null,
+  application_favicon_url: null,
+  application_branding_preferences: {
+    primaryColor: '#2563eb',
+    accentColor: '#0f172a',
+    displayTagline: true,
+  },
   configuration_version: 1,
   branding_preferences: {
     primaryColor: '#2563eb',
@@ -305,14 +320,37 @@ async function getActiveSettings(forceRefresh = false) {
         ...DEFAULT_INSTITUTION_SETTINGS.branding_preferences,
         ...(data.branding_preferences || {}),
       },
+      application_branding_preferences: {
+        ...DEFAULT_INSTITUTION_SETTINGS.application_branding_preferences,
+        ...(data.application_branding_preferences || data.branding_preferences || {}),
+      },
       paper_header_preferences: {
         ...DEFAULT_INSTITUTION_SETTINGS.paper_header_preferences,
         ...(data.paper_header_preferences || {}),
       },
     };
 
-    merged.logo_url = resolvePublicAssetUrl(merged.logo_storage_path, merged.logo_version);
-    merged.favicon_url = resolvePublicAssetUrl(merged.favicon_storage_path || merged.logo_storage_path, merged.logo_version);
+    // Backward compatibility: If question_paper_logo_storage_path is missing but legacy logo_storage_path exists
+    if (!merged.question_paper_logo_storage_path && merged.logo_storage_path) {
+      merged.question_paper_logo_storage_path = merged.logo_storage_path;
+      merged.question_paper_logo_version = merged.logo_version || 1;
+    }
+
+    // Resolve versioned asset URLs
+    merged.application_logo_url = resolvePublicAssetUrl(merged.application_logo_storage_path, merged.application_logo_version);
+    merged.application_favicon_url = resolvePublicAssetUrl(
+      merged.application_favicon_storage_path || merged.application_logo_storage_path,
+      merged.application_logo_version
+    );
+    merged.question_paper_logo_url = resolvePublicAssetUrl(
+      merged.question_paper_logo_storage_path || merged.logo_storage_path,
+      merged.question_paper_logo_version || merged.logo_version
+    );
+
+    // Backward compatibility aliases
+    merged.logo_url = merged.question_paper_logo_url;
+    merged.app_logo_url = merged.application_logo_url;
+    merged.favicon_url = merged.application_favicon_url || merged.application_logo_url || resolvePublicAssetUrl(merged.favicon_storage_path || merged.logo_storage_path, merged.logo_version) || null;
     merged.formatted_address = formatInstitutionalAddress(merged);
 
     cachedSettings = merged;
@@ -327,10 +365,34 @@ async function getActiveSettings(forceRefresh = false) {
 /**
  * Public branding projector: Returns strictly public, non-sensitive branding info.
  * Designed for Login, Register, Public headers, and unauthenticated screens.
+ * Provides both structured separation (applicationBranding, questionPaperBranding)
+ * and backward-compatible top-level properties.
  */
 async function getPublicBranding() {
   const full = await getActiveSettings();
   return {
+    // Structured separation
+    applicationBranding: {
+      logo_url: full.application_logo_url || null,
+      favicon_url: full.application_favicon_url || full.favicon_url || full.logo_url || null,
+      logo_version: full.application_logo_version || 1,
+      branding_preferences: full.application_branding_preferences || DEFAULT_INSTITUTION_SETTINGS.application_branding_preferences,
+    },
+    questionPaperBranding: {
+      logo_url: full.question_paper_logo_url || null,
+      college_name: full.college_name || '',
+      college_short_name: full.college_short_name || '',
+      education_society_name: full.education_society_name || '',
+      institute_code: full.institute_code || '',
+      affiliated_university: full.affiliated_university || '',
+      department_name: 'Department of Computer Engineering',
+      department_short_name: full.department_short_name || 'COMP',
+      examination_cell_name: full.examination_cell_name || 'Examination Cell',
+      formatted_address: full.formatted_address || '',
+      paper_header_preferences: full.paper_header_preferences || DEFAULT_INSTITUTION_SETTINGS.paper_header_preferences,
+      institutional_footer: full.institutional_footer || '',
+    },
+    // Top-level backwards compatibility fields
     college_name: full.college_name || '',
     college_short_name: full.college_short_name || '',
     education_society_name: full.education_society_name || '',
@@ -339,10 +401,14 @@ async function getPublicBranding() {
     department_name: 'Department of Computer Engineering',
     department_short_name: full.department_short_name || 'COMP',
     examination_cell_name: full.examination_cell_name || 'Examination Cell',
-    logo_url: full.logo_url || null,
-    favicon_url: full.favicon_url || full.logo_url || null,
+    logo_url: full.question_paper_logo_url || null,
+    app_logo_url: full.application_logo_url || null,
+    application_logo_url: full.application_logo_url || null,
+    question_paper_logo_url: full.question_paper_logo_url || null,
+    favicon_url: full.application_favicon_url || full.favicon_url || full.logo_url || null,
     formatted_address: full.formatted_address || '',
-    branding_preferences: full.branding_preferences || DEFAULT_INSTITUTION_SETTINGS.branding_preferences,
+    branding_preferences: full.application_branding_preferences || full.branding_preferences || DEFAULT_INSTITUTION_SETTINGS.branding_preferences,
+    application_branding_preferences: full.application_branding_preferences || DEFAULT_INSTITUTION_SETTINGS.application_branding_preferences,
     paper_header_preferences: full.paper_header_preferences || DEFAULT_INSTITUTION_SETTINGS.paper_header_preferences,
     institutional_footer: full.institutional_footer || '',
     configuration_version: full.configuration_version || 1,
@@ -394,6 +460,11 @@ async function updateSettings(adminUserId, updateData = {}, reqMeta = {}) {
       ...DEFAULT_INSTITUTION_SETTINGS.branding_preferences,
       ...(current.branding_preferences || {}),
       ...(updateData.branding_preferences || {}),
+    },
+    application_branding_preferences: {
+      ...DEFAULT_INSTITUTION_SETTINGS.application_branding_preferences,
+      ...(current.application_branding_preferences || current.branding_preferences || {}),
+      ...(updateData.application_branding_preferences || updateData.branding_preferences || {}),
     },
     paper_header_preferences: {
       ...DEFAULT_INSTITUTION_SETTINGS.paper_header_preferences,
@@ -467,23 +538,20 @@ async function updateSettings(adminUserId, updateData = {}, reqMeta = {}) {
 }
 
 /**
- * Uploads a validated college logo to the dedicated branding storage bucket.
+ * Uploads a validated college logo for question papers to the dedicated branding storage bucket.
  * Preserves historical assets; updates active configuration and increments versions.
  */
-async function uploadLogo(adminUserId, fileBuffer, originalFilename, mimeType, reqMeta = {}) {
-  // 1. Strict binary validation & format determination
+async function uploadQuestionPaperLogo(adminUserId, fileBuffer, originalFilename, mimeType, reqMeta = {}) {
   const { determinedMime, determinedExt } = validateImageBuffer(fileBuffer, mimeType, originalFilename);
 
   const current = await getActiveSettings(true);
-  const nextLogoVersion = (current.logo_version || 1) + 1;
+  const nextLogoVersion = ((current.question_paper_logo_version || current.logo_version || 1)) + 1;
   const nextConfigVersion = (current.configuration_version || 1) + 1;
 
-  // 2. Generate unique, sanitized storage path
   const sanitizedBase = path.basename(originalFilename || 'college_logo', path.extname(originalFilename || '')).replace(/[^a-zA-Z0-9_-]/g, '_');
-  const uniqueStoragePath = `logos/college_logo_v${nextLogoVersion}_${Date.now()}_${sanitizedBase}${determinedExt}`;
+  const uniqueStoragePath = `question-papers/logos/college_logo_v${nextLogoVersion}_${Date.now()}_${sanitizedBase}${determinedExt}`;
   const bucketName = config.brandingBucket || 'examguard-branding';
 
-  // 3. Upload to dedicated Supabase Storage bucket
   let uploadRes = await supabase.storage
     .from(bucketName)
     .upload(uniqueStoragePath, fileBuffer, {
@@ -492,7 +560,6 @@ async function uploadLogo(adminUserId, fileBuffer, originalFilename, mimeType, r
       cacheControl: '3600',
     });
 
-  // If storage bucket is missing, automatically attempt to create it and retry upload
   if (uploadRes.error && (uploadRes.error.message?.includes('not found') || uploadRes.error.statusCode === '404' || uploadRes.error.status === 404)) {
     try {
       console.log(`[InstitutionService] Storage bucket '${bucketName}' not found. Attempting auto-creation...`);
@@ -514,11 +581,13 @@ async function uploadLogo(adminUserId, fileBuffer, originalFilename, mimeType, r
   }
 
   if (uploadRes.error) {
-    throw new Error(`Failed to upload logo asset to storage (${bucketName}): ${uploadRes.error.message}`);
+    throw new Error(`Failed to upload question paper logo asset to storage (${bucketName}): ${uploadRes.error.message}`);
   }
 
-  // 4. Update institution_settings record
   const updatePayload = {
+    question_paper_logo_storage_path: uniqueStoragePath,
+    question_paper_logo_version: nextLogoVersion,
+    // Keep legacy column synced for full backwards compatibility
     logo_storage_path: uniqueStoragePath,
     logo_version: nextLogoVersion,
     configuration_version: nextConfigVersion,
@@ -536,10 +605,7 @@ async function uploadLogo(adminUserId, fileBuffer, originalFilename, mimeType, r
       .single();
 
     if (error) {
-      const hint = error.message && error.message.includes('relation "institution_settings" does not exist')
-        ? ' (Table "institution_settings" not found. Please run database/module_28_institutional_branding_migration.sql in Supabase SQL Editor).'
-        : '';
-      throw new Error(`Database error associating uploaded logo: ${error.message}${hint}`);
+      throw new Error(`Database error associating uploaded college logo: ${error.message}`);
     }
     savedRow = data;
   } else {
@@ -550,6 +616,10 @@ async function uploadLogo(adminUserId, fileBuffer, originalFilename, mimeType, r
     delete fullPayload.id;
     delete fullPayload.logo_url;
     delete fullPayload.favicon_url;
+    delete fullPayload.app_logo_url;
+    delete fullPayload.application_logo_url;
+    delete fullPayload.question_paper_logo_url;
+    delete fullPayload.formatted_address;
 
     const { data, error } = await supabase
       .from('institution_settings')
@@ -558,32 +628,27 @@ async function uploadLogo(adminUserId, fileBuffer, originalFilename, mimeType, r
       .single();
 
     if (error) {
-      const hint = error.message && error.message.includes('relation "institution_settings" does not exist')
-        ? ' (Table "institution_settings" not found. Please run database/module_28_institutional_branding_migration.sql in Supabase SQL Editor).'
-        : '';
-      throw new Error(`Database error creating record with uploaded logo: ${error.message}${hint}`);
+      throw new Error(`Database error creating record with uploaded college logo: ${error.message}`);
     }
     savedRow = data;
   }
 
-  // Invalidate cache
   cachedSettings = null;
   const updatedSettings = await getActiveSettings(true);
 
-  // Audit Log
   await auditLogService.logAuditEvent({
     userId: adminUserId,
     role: 'ADMIN',
-    action: current.logo_storage_path ? 'COLLEGE_LOGO_REPLACED' : 'COLLEGE_LOGO_UPLOADED',
+    action: current.question_paper_logo_storage_path || current.logo_storage_path ? 'COLLEGE_LOGO_REPLACED' : 'COLLEGE_LOGO_UPLOADED',
     resourceType: 'INSTITUTION_SETTINGS',
     resourceId: savedRow?.id || 'ACTIVE',
     outcome: 'SUCCESS',
-    summary: `College logo asset uploaded successfully (Version ${nextLogoVersion}).`,
+    summary: `Question paper college logo uploaded successfully (Version ${nextLogoVersion}).`,
     ipAddress: reqMeta.ipAddress || null,
     userAgent: reqMeta.userAgent || null,
     metadata: {
       storage_path_sanitized: uniqueStoragePath,
-      logo_version: nextLogoVersion,
+      question_paper_logo_version: nextLogoVersion,
       configuration_version: nextConfigVersion,
       file_size_bytes: fileBuffer.length,
       mime_type: determinedMime,
@@ -592,24 +657,26 @@ async function uploadLogo(adminUserId, fileBuffer, originalFilename, mimeType, r
 
   return {
     success: true,
-    message: 'College logo uploaded and applied successfully.',
-    logo_url: updatedSettings.logo_url,
-    logo_version: updatedSettings.logo_version,
+    message: 'College logo uploaded and applied to examination documents successfully.',
+    logo_url: updatedSettings.question_paper_logo_url,
+    logo_version: updatedSettings.question_paper_logo_version || updatedSettings.logo_version,
+    question_paper_logo_url: updatedSettings.question_paper_logo_url,
+    question_paper_logo_version: updatedSettings.question_paper_logo_version,
     configuration_version: updatedSettings.configuration_version,
     settings: updatedSettings,
   };
 }
 
 /**
- * Removes the configured college logo and restores default ExamGuard emblem.
+ * Removes question paper college logo.
  */
-async function removeLogo(adminUserId, reqMeta = {}) {
+async function removeQuestionPaperLogo(adminUserId, reqMeta = {}) {
   const current = await getActiveSettings(true);
   const nextConfigVersion = (current.configuration_version || 1) + 1;
 
   const updatePayload = {
+    question_paper_logo_storage_path: null,
     logo_storage_path: null,
-    favicon_storage_path: null,
     configuration_version: nextConfigVersion,
     updated_by: adminUserId || null,
   };
@@ -621,7 +688,7 @@ async function removeLogo(adminUserId, reqMeta = {}) {
       .eq('id', current.id);
 
     if (error) {
-      throw new Error(`Failed to remove college logo: ${error.message}`);
+      throw new Error(`Failed to remove question paper college logo: ${error.message}`);
     }
   }
 
@@ -635,19 +702,301 @@ async function removeLogo(adminUserId, reqMeta = {}) {
     resourceType: 'INSTITUTION_SETTINGS',
     resourceId: current?.id || 'ACTIVE',
     outcome: 'SUCCESS',
-    summary: 'College logo removed. Default ExamGuard branding restored.',
+    summary: 'College logo removed from examination papers.',
     ipAddress: reqMeta.ipAddress || null,
     userAgent: reqMeta.userAgent || null,
     metadata: {
       configuration_version: nextConfigVersion,
-      previous_logo_path: current.logo_storage_path,
+      previous_logo_path: current.question_paper_logo_storage_path || current.logo_storage_path,
     },
   });
 
   return {
     success: true,
-    message: 'College logo removed. Default ExamGuard emblem restored.',
+    message: 'College logo removed from question papers.',
     settings: updatedSettings,
+  };
+}
+
+/**
+ * Uploads ExamGuard Application Logo (software identity, favicon, PWA icons, navigation headers).
+ */
+async function uploadApplicationLogo(adminUserId, fileBuffer, originalFilename, mimeType, reqMeta = {}) {
+  const { determinedMime, determinedExt } = validateImageBuffer(fileBuffer, mimeType, originalFilename);
+
+  const current = await getActiveSettings(true);
+  const nextAppLogoVersion = (current.application_logo_version || 1) + 1;
+  const nextConfigVersion = (current.configuration_version || 1) + 1;
+
+  const sanitizedBase = path.basename(originalFilename || 'app_logo', path.extname(originalFilename || '')).replace(/[^a-zA-Z0-9_-]/g, '_');
+  const uniqueStoragePath = `application/logos/app_logo_v${nextAppLogoVersion}_${Date.now()}_${sanitizedBase}${determinedExt}`;
+  const bucketName = config.brandingBucket || 'examguard-branding';
+
+  let uploadRes = await supabase.storage
+    .from(bucketName)
+    .upload(uniqueStoragePath, fileBuffer, {
+      contentType: determinedMime,
+      upsert: true,
+      cacheControl: '3600',
+    });
+
+  if (uploadRes.error && (uploadRes.error.message?.includes('not found') || uploadRes.error.statusCode === '404' || uploadRes.error.status === 404)) {
+    try {
+      await supabase.storage.createBucket(bucketName, {
+        public: true,
+        fileSizeLimit: 5242880,
+        allowedMimeTypes: ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'],
+      });
+      uploadRes = await supabase.storage
+        .from(bucketName)
+        .upload(uniqueStoragePath, fileBuffer, {
+          contentType: determinedMime,
+          upsert: true,
+          cacheControl: '3600',
+        });
+    } catch (e) {
+      console.warn('[InstitutionService] Bucket creation note:', e.message);
+    }
+  }
+
+  if (uploadRes.error) {
+    throw new Error(`Failed to upload application logo asset to storage (${bucketName}): ${uploadRes.error.message}`);
+  }
+
+  const updatePayload = {
+    application_logo_storage_path: uniqueStoragePath,
+    application_logo_version: nextAppLogoVersion,
+    configuration_version: nextConfigVersion,
+    updated_by: adminUserId || null,
+    is_active: true,
+  };
+
+  let savedRow = null;
+  if (current.id) {
+    const { data, error } = await supabase
+      .from('institution_settings')
+      .update(updatePayload)
+      .eq('id', current.id)
+      .select('*')
+      .single();
+
+    if (error) throw new Error(`Database error associating application logo: ${error.message}`);
+    savedRow = data;
+  } else {
+    const fullPayload = {
+      ...DEFAULT_INSTITUTION_SETTINGS,
+      ...updatePayload,
+    };
+    delete fullPayload.id;
+    delete fullPayload.logo_url;
+    delete fullPayload.favicon_url;
+    delete fullPayload.app_logo_url;
+    delete fullPayload.application_logo_url;
+    delete fullPayload.question_paper_logo_url;
+    delete fullPayload.formatted_address;
+
+    const { data, error } = await supabase
+      .from('institution_settings')
+      .insert([fullPayload])
+      .select('*')
+      .single();
+
+    if (error) throw new Error(`Database error creating record with application logo: ${error.message}`);
+    savedRow = data;
+  }
+
+  cachedSettings = null;
+  const updatedSettings = await getActiveSettings(true);
+
+  await auditLogService.logAuditEvent({
+    userId: adminUserId,
+    role: 'ADMIN',
+    action: current.application_logo_storage_path ? 'APPLICATION_LOGO_REPLACED' : 'APPLICATION_LOGO_UPLOADED',
+    resourceType: 'INSTITUTION_SETTINGS',
+    resourceId: savedRow?.id || 'ACTIVE',
+    outcome: 'SUCCESS',
+    summary: `Application software identity logo uploaded successfully (Version ${nextAppLogoVersion}).`,
+    ipAddress: reqMeta.ipAddress || null,
+    userAgent: reqMeta.userAgent || null,
+    metadata: {
+      storage_path_sanitized: uniqueStoragePath,
+      application_logo_version: nextAppLogoVersion,
+      configuration_version: nextConfigVersion,
+      file_size_bytes: fileBuffer.length,
+      mime_type: determinedMime,
+    },
+  });
+
+  return {
+    success: true,
+    message: 'Application logo uploaded and applied successfully.',
+    application_logo_url: updatedSettings.application_logo_url,
+    application_logo_version: updatedSettings.application_logo_version,
+    configuration_version: updatedSettings.configuration_version,
+    settings: updatedSettings,
+  };
+}
+
+/**
+ * Removes application logo and restores default ExamGuard shield emblem.
+ */
+async function removeApplicationLogo(adminUserId, reqMeta = {}) {
+  const current = await getActiveSettings(true);
+  const nextConfigVersion = (current.configuration_version || 1) + 1;
+
+  const updatePayload = {
+    application_logo_storage_path: null,
+    application_favicon_storage_path: null,
+    configuration_version: nextConfigVersion,
+    updated_by: adminUserId || null,
+  };
+
+  if (current.id) {
+    const { error } = await supabase
+      .from('institution_settings')
+      .update(updatePayload)
+      .eq('id', current.id);
+
+    if (error) throw new Error(`Failed to remove application logo: ${error.message}`);
+  }
+
+  cachedSettings = null;
+  const updatedSettings = await getActiveSettings(true);
+
+  await auditLogService.logAuditEvent({
+    userId: adminUserId,
+    role: 'ADMIN',
+    action: 'APPLICATION_LOGO_REMOVED',
+    resourceType: 'INSTITUTION_SETTINGS',
+    resourceId: current?.id || 'ACTIVE',
+    outcome: 'SUCCESS',
+    summary: 'Application logo removed. Default ExamGuard logo restored.',
+    ipAddress: reqMeta.ipAddress || null,
+    userAgent: reqMeta.userAgent || null,
+    metadata: {
+      configuration_version: nextConfigVersion,
+      previous_application_logo_path: current.application_logo_storage_path,
+    },
+  });
+
+  return {
+    success: true,
+    message: 'Application logo removed. Default ExamGuard logo restored.',
+    settings: updatedSettings,
+  };
+}
+
+// Backwards compatibility aliases for existing tests and routes
+async function uploadLogo(adminUserId, fileBuffer, originalFilename, mimeType, reqMeta = {}) {
+  return uploadQuestionPaperLogo(adminUserId, fileBuffer, originalFilename, mimeType, reqMeta);
+}
+
+async function removeLogo(adminUserId, reqMeta = {}) {
+  return removeQuestionPaperLogo(adminUserId, reqMeta);
+}
+
+/**
+ * Generates a real sample question paper PDF for administrator verification.
+ * Uses realistic Computer Engineering curriculum content and active branding settings.
+ */
+async function generateSamplePdf() {
+  const pdfRendererService = require('./pdfRendererService');
+  const activeSettings = await getActiveSettings();
+
+  const sampleMetadata = {
+    title: 'END SEMESTER EXAMINATION',
+    subject: 'DESIGN AND ANALYSIS OF ALGORITHMS',
+    course: 'T.E. (Computer Engineering)',
+    subjectCode: '310241',
+    semester: 'Semester - I',
+    academicPattern: '2019 Pattern',
+    durationHours: 2.5,
+    totalMarks: 70,
+    setCode: 'Set A',
+    instructions: [
+      'Answer Q1 or Q2, Q3 or Q4, Q5 or Q6, Q7 or Q8.',
+      'Neat diagrams must be drawn wherever necessary.',
+      'Figures to the right indicate full marks.',
+      'Assume suitable data if necessary.',
+    ],
+  };
+
+  const sampleSections = [
+    {
+      primaryQuestion: {
+        number: 1,
+        text: 'Explain the Divide and Conquer algorithmic paradigm. Solve the recurrence relation T(n) = 2T(n/2) + n using Master Theorem.',
+        marks: 9,
+        subquestions: [
+          { label: 'a', text: 'Define Big-O, Omega, and Theta asymptotic notations with formal mathematical equations.', marks: 5 },
+          { label: 'b', text: 'Analyze the worst-case and average-case time complexity of Quick Sort algorithm.', marks: 4 },
+        ],
+      },
+      alternativeQuestion: {
+        number: 2,
+        text: 'State and prove the Master Theorem for divide and conquer recurrences. Illustrate all three cases with suitable examples.',
+        marks: 9,
+        subquestions: [
+          { label: 'a', text: 'Write Strassen matrix multiplication algorithm and compare its complexity with standard multiplication.', marks: 5 },
+          { label: 'b', text: 'Explain Amortized Analysis with an aggregate analysis example on a dynamic array.', marks: 4 },
+        ],
+      },
+    },
+    {
+      primaryQuestion: {
+        number: 3,
+        text: 'Explain Dynamic Programming strategy. Solve the 0/1 Knapsack problem for n=4 items with weights [2, 3, 4, 5] and values [3, 4, 5, 6] with Knapsack capacity W=5.',
+        marks: 9,
+        subquestions: [
+          { label: 'a', text: 'Compare Greedy approach and Dynamic Programming with suitable engineering examples.', marks: 5 },
+          { label: 'b', text: 'Formulate the recurrence relation for Longest Common Subsequence (LCS) problem.', marks: 4 },
+        ],
+      },
+      alternativeQuestion: {
+        number: 4,
+        text: 'Explain Bellman-Ford single source shortest path algorithm. Does it work with negative edge weights? Justify.',
+        marks: 9,
+        subquestions: [
+          { label: 'a', text: 'Solve Matrix Chain Multiplication problem for sequence <10, 20, 30, 40, 30>. Find optimal parenthesization.', marks: 5 },
+          { label: 'b', text: 'Explain optimal substructure and overlapping subproblems properties in Dynamic Programming.', marks: 4 },
+        ],
+      },
+    },
+    {
+      primaryQuestion: {
+        number: 5,
+        text: 'Explain Backtracking technique. Solve the 8-Queens problem using state space tree representation and bounding functions.',
+        marks: 9,
+        subquestions: [
+          { label: 'a', text: 'Write an algorithm for Graph Coloring problem using Backtracking. State its state space size.', marks: 5 },
+          { label: 'b', text: 'Explain the Hamiltonian Cycles problem and how Backtracking prevents exhaustive state enumeration.', marks: 4 },
+        ],
+      },
+      alternativeQuestion: {
+        number: 6,
+        text: 'Explain Branch and Bound technique. Solve Traveling Salesperson Problem (TSP) using LC Branch and Bound with reduced matrix technique.',
+        marks: 9,
+        subquestions: [
+          { label: 'a', text: 'Compare FIFO Branch and Bound with Least Cost (LC) Branch and Bound strategies.', marks: 5 },
+          { label: 'b', text: 'Discuss the 15-Puzzle problem formulation using Branch and Bound with Manhattan distance heuristic.', marks: 4 },
+        ],
+      },
+    },
+  ];
+
+  const pdfBuffer = await pdfRendererService.renderQuestionPaperPDF({
+    metadata: sampleMetadata,
+    sections: sampleSections,
+    institution: activeSettings,
+  });
+
+  const sanitizedCollege = (activeSettings.college_short_name || 'ExamGuard').replace(/[^a-zA-Z0-9_-]/g, '_');
+  const filename = `Sample_Question_Paper_${sanitizedCollege}.pdf`;
+
+  return {
+    buffer: pdfBuffer,
+    filename,
+    contentType: 'application/pdf',
   };
 }
 
@@ -684,6 +1033,10 @@ async function restoreDefaultBranding(adminUserId, reqMeta = {}) {
     examination_cell_phone: null,
     logo_storage_path: null,
     favicon_storage_path: null,
+    question_paper_logo_storage_path: null,
+    application_logo_storage_path: null,
+    application_favicon_storage_path: null,
+    application_branding_preferences: DEFAULT_INSTITUTION_SETTINGS.application_branding_preferences,
     branding_preferences: DEFAULT_INSTITUTION_SETTINGS.branding_preferences,
     paper_header_preferences: DEFAULT_INSTITUTION_SETTINGS.paper_header_preferences,
     institutional_footer: null,
@@ -735,6 +1088,11 @@ module.exports = {
   updateSettings,
   uploadLogo,
   removeLogo,
+  uploadApplicationLogo,
+  removeApplicationLogo,
+  uploadQuestionPaperLogo,
+  removeQuestionPaperLogo,
+  generateSamplePdf,
   restoreDefaultBranding,
   formatInstitutionalAddress,
   validateImageBuffer,

@@ -44,7 +44,7 @@ export default function QuestionPaperHeaderPreview({
     addressText = parts.join(', ');
   }
 
-  const effectiveLogoUrl = logoPreviewUrl || settings.logo_url || null;
+  const effectiveLogoUrl = logoPreviewUrl || settings.question_paper_logo_url || settings.logo_url || null;
   const footerText = prefs.institutionalFooterText || settings.institutional_footer || 'ExamGuard Secure Question Paper Management System | Confidential';
 
   return (
@@ -101,33 +101,50 @@ export default function QuestionPaperHeaderPreview({
       <div
         style={{
           display: 'flex',
-          flexDirection: 'column',
-          alignItems: headerAlign === 'left' ? 'flex-start' : 'center',
+          flexDirection: showLogo && effectiveLogoUrl && logoAlign === 'left' ? 'row' : 'column',
+          alignItems: showLogo && effectiveLogoUrl && logoAlign === 'left' ? 'center' : headerAlign === 'left' ? 'flex-start' : 'center',
+          justifyContent: showLogo && effectiveLogoUrl && logoAlign === 'left' ? 'flex-start' : 'center',
+          gap: showLogo && effectiveLogoUrl && logoAlign === 'left' ? '16px' : '0px',
           textAlign: headerAlign,
           marginBottom: '14px',
+          width: '100%',
         }}
       >
         {/* College Logo */}
         {showLogo && effectiveLogoUrl && (
           <div
             style={{
-              width: '100%',
               display: 'flex',
+              alignItems: 'center',
               justifyContent: logoAlign === 'center' ? 'center' : 'flex-start',
-              marginBottom: '8px',
+              marginBottom: logoAlign === 'center' ? '8px' : '0px',
+              flexShrink: 0,
+              width: logoAlign === 'left' ? '68px' : '100%',
             }}
           >
             <img
               src={effectiveLogoUrl}
               alt={settings.college_name || 'College Logo'}
               style={{
-                maxHeight: compact ? '38px' : '48px',
-                maxWidth: '120px',
+                maxHeight: compact ? '40px' : '56px',
+                maxWidth: logoAlign === 'left' ? '65px' : '120px',
                 objectFit: 'contain',
               }}
             />
           </div>
         )}
+
+        {/* Text Details Column */}
+        <div
+          style={{
+            flex: 1,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: headerAlign === 'left' ? 'flex-start' : 'center',
+            textAlign: headerAlign,
+            width: showLogo && effectiveLogoUrl && logoAlign === 'left' ? 'auto' : '100%',
+          }}
+        >
 
         {/* Educational Society Name */}
         {showSociety && settings.education_society_name && (
@@ -205,7 +222,19 @@ export default function QuestionPaperHeaderPreview({
             DEPARTMENT OF COMPUTER ENGINEERING
           </div>
         )}
+        </div>
+      </div>
 
+      {/* Course, Degree, Subject Title & Semester (Centered across full width) */}
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          textAlign: 'center',
+          marginBottom: '12px',
+        }}
+      >
         {/* Course / Degree */}
         <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a', marginTop: '2px' }}>
           {course}
