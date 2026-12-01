@@ -183,7 +183,9 @@ const styles = {
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 1050,
-    padding: '1rem',
+    padding: 'max(0.75rem, env(safe-area-inset-top, 0px)) 0.75rem max(0.75rem, env(safe-area-inset-bottom, 0px))',
+    boxSizing: 'border-box',
+    overflowY: 'auto',
     backdropFilter: 'blur(4px)',
   },
   modal: {
@@ -192,9 +194,11 @@ const styles = {
     border: '1px solid #1e293b',
     width: '100%',
     maxWidth: '560px',
+    maxHeight: '90dvh',
+    overflowY: 'auto',
+    boxSizing: 'border-box',
     boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.7)',
     color: '#f8fafc',
-    overflow: 'hidden',
   },
   header: {
     padding: '1.25rem 1.5rem',
@@ -291,7 +295,7 @@ const styles = {
   },
   detailGrid: {
     display: 'grid',
-    gridTemplateColumns: '1fr 1fr',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))',
     gap: '0.5rem 1rem',
   },
   detailItem: {
@@ -369,6 +373,7 @@ const styles = {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'flex-end',
+    flexWrap: 'wrap',
     gap: '0.75rem',
   },
   cancelBtn: {

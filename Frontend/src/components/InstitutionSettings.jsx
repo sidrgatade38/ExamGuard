@@ -707,7 +707,7 @@ export default function InstitutionSettings() {
       )}
 
       {/* Sub-Tabs: Application Branding vs Question Paper Branding vs Paper Format & Preview */}
-      <div style={styles.tabBar}>
+      <div className="eg-responsive-tabs" style={styles.tabBar}>
         <button
           type="button"
           onClick={() => setActiveSubTab('app_branding')}
@@ -765,7 +765,7 @@ export default function InstitutionSettings() {
               <span style={styles.badgePwa}>PWA Connected</span>
             </div>
 
-            <div style={styles.brandingBody}>
+            <div className="eg-branding-body" style={styles.brandingBody}>
               {/* Left: App Logo Preview Box */}
               <div style={styles.logoPreviewCard}>
                 <div style={styles.logoPreviewContainer}>
@@ -952,7 +952,7 @@ export default function InstitutionSettings() {
                       </div>
                     </div>
 
-                    <div style={{ display: 'flex', gap: '8px' }}>
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                       <div style={{ padding: '6px 12px', fontSize: '12px', fontWeight: 600, color: '#2563eb', backgroundColor: '#eff6ff', borderRadius: '6px' }}>
                         User Management
                       </div>
@@ -1096,7 +1096,7 @@ export default function InstitutionSettings() {
               )}
             </div>
 
-            <div style={styles.brandingBody}>
+            <div className="eg-branding-body" style={styles.brandingBody}>
               {/* Left: Logo Preview Box */}
               <div style={styles.logoPreviewCard}>
                 <div style={styles.logoPreviewContainer}>
@@ -1198,8 +1198,8 @@ export default function InstitutionSettings() {
               </div>
             </div>
 
-            <div style={styles.fieldGrid}>
-              <div style={{ ...styles.fieldGroup, gridColumn: 'span 2' }}>
+            <div className="eg-institution-field-grid" style={styles.fieldGrid}>
+              <div style={{ ...styles.fieldGroup, gridColumn: '1 / -1' }}>
                 <label style={styles.label}>Official Full College Name *</label>
                 <input
                   type="text"
@@ -1311,8 +1311,8 @@ export default function InstitutionSettings() {
               </div>
             </div>
 
-            <div style={styles.fieldGrid}>
-              <div style={{ ...styles.fieldGroup, gridColumn: 'span 2' }}>
+            <div className="eg-institution-field-grid" style={styles.fieldGrid}>
+              <div style={{ ...styles.fieldGroup, gridColumn: '1 / -1' }}>
                 <label style={styles.label}>Address Line 1</label>
                 <input
                   type="text"
@@ -1323,7 +1323,7 @@ export default function InstitutionSettings() {
                 />
               </div>
 
-              <div style={{ ...styles.fieldGroup, gridColumn: 'span 2' }}>
+              <div style={{ ...styles.fieldGroup, gridColumn: '1 / -1' }}>
                 <label style={styles.label}>Address Line 2 (Optional)</label>
                 <input
                   type="text"
@@ -1420,9 +1420,9 @@ export default function InstitutionSettings() {
               </div>
             </div>
 
-            <div style={styles.fieldGrid}>
-              <div style={{ ...styles.fieldGroup, gridColumn: 'span 2' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
+            <div className="eg-institution-field-grid" style={styles.fieldGrid}>
+              <div style={{ ...styles.fieldGroup, gridColumn: '1 / -1' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: '6px' }}>
                   <label style={styles.label}>Academic Department Scope (Locked)</label>
                   <span style={styles.lockedPill}>
                     <Lock size={11} style={{ marginRight: '4px' }} />
@@ -1621,7 +1621,7 @@ export default function InstitutionSettings() {
             </div>
 
             {/* Alignment Options */}
-            <div style={{ ...styles.fieldGrid, marginTop: '20px' }}>
+            <div className="eg-institution-field-grid" style={{ ...styles.fieldGrid, marginTop: '20px' }}>
               <div style={styles.fieldGroup}>
                 <label style={styles.label}>Logo Alignment</label>
                 <select
@@ -1646,7 +1646,7 @@ export default function InstitutionSettings() {
                 </select>
               </div>
 
-              <div style={{ ...styles.fieldGroup, gridColumn: 'span 2' }}>
+              <div style={{ ...styles.fieldGroup, gridColumn: '1 / -1' }}>
                 <label style={styles.label}>Optional Institutional Footer Text</label>
                 <input
                   type="text"
@@ -1699,7 +1699,7 @@ export default function InstitutionSettings() {
 
             {/* Live Paper Header Interactive Preview */}
             <div style={{ marginTop: '24px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
                 <span style={{ fontSize: '14px', fontWeight: 700, color: '#1e293b' }}>
                   Live Question Paper Header Preview:
                 </span>
@@ -1754,8 +1754,10 @@ export default function InstitutionSettings() {
 
 const styles = {
   container: {
-    padding: '24px',
+    padding: 'clamp(12px, 3vw, 24px)',
     maxWidth: '1240px',
+    width: '100%',
+    boxSizing: 'border-box',
     margin: '0 auto',
     fontFamily: "'Inter', sans-serif",
     color: '#0f172a',
@@ -1820,6 +1822,7 @@ const styles = {
   headerActions: {
     display: 'flex',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: '10px',
   },
   secondaryBtn: {
@@ -1887,6 +1890,8 @@ const styles = {
     borderBottom: '2px solid transparent',
     cursor: 'pointer',
     position: 'relative',
+    whiteSpace: 'nowrap',
+    flexShrink: 0,
   },
   tabBtnActive: {
     color: '#2563eb',
@@ -1909,7 +1914,8 @@ const styles = {
     backgroundColor: '#ffffff',
     border: '1px solid #e2e8f0',
     borderRadius: '10px',
-    padding: '22px 24px',
+    padding: 'clamp(14px, 3vw, 22px) clamp(12px, 3vw, 24px)',
+    boxSizing: 'border-box',
     boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
   },
   cardHeader: {
@@ -2024,6 +2030,7 @@ const styles = {
   selectedFileNotice: {
     display: 'flex',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: '10px',
     backgroundColor: '#f0fdf4',
     border: '1px solid #bbf7d0',
@@ -2052,6 +2059,7 @@ const styles = {
   fieldGroup: {
     display: 'flex',
     flexDirection: 'column',
+    minWidth: 0,
   },
   label: {
     fontSize: '12.5px',
@@ -2067,6 +2075,9 @@ const styles = {
     outline: 'none',
     color: '#0f172a',
     backgroundColor: '#ffffff',
+    width: '100%',
+    boxSizing: 'border-box',
+    minWidth: 0,
   },
   select: {
     padding: '8px 12px',
@@ -2076,6 +2087,9 @@ const styles = {
     outline: 'none',
     color: '#0f172a',
     backgroundColor: '#ffffff',
+    width: '100%',
+    boxSizing: 'border-box',
+    minWidth: 0,
   },
   formattedAddressBox: {
     marginTop: '16px',
@@ -2103,6 +2117,8 @@ const styles = {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: '12px',
+    flexWrap: 'wrap',
     padding: '10px 14px',
     backgroundColor: '#f8fafc',
     borderRadius: '6px',
@@ -2165,11 +2181,12 @@ const styles = {
   previewCanvas: {
     backgroundColor: '#f1f5f9',
     borderRadius: '10px',
-    padding: '24px',
-    minHeight: '400px',
+    padding: 'clamp(10px, 3vw, 24px)',
+    minHeight: '320px',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
+    boxSizing: 'border-box',
   },
   simulatedAppHeaderBox: {
     width: '100%',
@@ -2184,7 +2201,9 @@ const styles = {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: '12px 20px',
+    flexWrap: 'wrap',
+    gap: '12px',
+    padding: '12px clamp(12px, 3vw, 20px)',
     borderBottom: '1px solid #f1f5f9',
   },
   brandIconSquircle: {
@@ -2211,7 +2230,8 @@ const styles = {
     backgroundColor: '#ffffff',
     borderRadius: '10px',
     border: '1px solid #e2e8f0',
-    padding: '28px',
+    padding: 'clamp(16px, 4vw, 28px)',
+    boxSizing: 'border-box',
     boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
   },
   loginLogoIconBox: {
@@ -2313,14 +2333,19 @@ const styles = {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
+    padding: '1rem',
+    boxSizing: 'border-box',
     zIndex: 9999,
   },
   modalCard: {
     backgroundColor: '#ffffff',
     borderRadius: '10px',
-    padding: '24px',
+    padding: 'clamp(16px, 4vw, 24px)',
     maxWidth: '460px',
-    width: '90%',
+    width: '100%',
+    maxHeight: '90dvh',
+    overflowY: 'auto',
+    boxSizing: 'border-box',
     boxShadow: '0 10px 25px rgba(0,0,0,0.2)',
   },
   modalHeader: {
@@ -2344,6 +2369,7 @@ const styles = {
   modalActions: {
     display: 'flex',
     justifyContent: 'flex-end',
+    flexWrap: 'wrap',
     gap: '10px',
   },
   modalCancelBtn: {

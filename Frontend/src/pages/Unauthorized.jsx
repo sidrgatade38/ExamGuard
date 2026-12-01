@@ -45,12 +45,13 @@ export default function Unauthorized() {
 
 const styles = {
   container: {
-    minHeight: '100vh',
+    minHeight: '100dvh',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'var(--color-background)',
-    padding: '1.25rem',
+    padding: 'clamp(0.875rem, 3vw, 1.25rem)',
+    boxSizing: 'border-box',
     fontFamily: 'var(--font-inter)',
   },
   card: {
@@ -58,7 +59,8 @@ const styles = {
     maxWidth: '440px',
     backgroundColor: 'var(--color-surface)',
     borderRadius: 'var(--radius-xl)',
-    padding: '2.5rem 2rem',
+    padding: 'clamp(1.25rem, 4vw, 2.5rem) clamp(1rem, 4vw, 2rem)',
+    boxSizing: 'border-box',
     boxShadow: 'var(--shadow-xl)',
     border: '1px solid var(--color-border)',
     color: 'var(--color-text-primary)',
@@ -100,6 +102,8 @@ const styles = {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: '4px 12px',
     fontSize: '0.85rem',
   },
   infoLabel: {
@@ -109,6 +113,8 @@ const styles = {
     color: 'var(--color-text-primary)',
     fontWeight: '500',
     fontFamily: 'var(--font-jetbrains)',
+    overflowWrap: 'anywhere',
+    wordBreak: 'break-word',
   },
   roleBadge: {
     backgroundColor: 'var(--color-accent-subtle)',

@@ -107,6 +107,8 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100%;
+  width: 100%;
+  max-width: 100%;
   font-family: var(--font-inter);
   font-weight: 400;
   background-color: var(--color-background);
@@ -114,11 +116,13 @@ body {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
 }
 
 #root {
   min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
 }
@@ -600,9 +604,169 @@ body {
     min-height: 40px;
   }
 
-  /* Compact padding on very narrow mobile viewports (360px - 390px) */
+  /* Compact padding on very narrow mobile viewports (320px - 430px) */
   .mobile-tight-padding {
     padding-left: 0.75rem !important;
     padding-right: 0.75rem !important;
+  }
+}
+
+/* ==========================================================================
+   Application-Wide Responsive Layout & Component Helpers
+   ========================================================================== */
+
+@keyframes drawerFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Responsive Horizontally Scrollable Tab Container */
+.eg-responsive-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.eg-responsive-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+/* Institution Settings Branding Body & Fields */
+.eg-branding-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+@media (min-width: 768px) {
+  .eg-branding-body {
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: 24px;
+  }
+}
+
+.eg-institution-field-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+@media (min-width: 640px) {
+  .eg-institution-field-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+.eg-grid-2-responsive {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+@media (min-width: 640px) {
+  .eg-grid-2-responsive {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+
+/* AppHeader Adaptive Breakpoints (320px .. 2560px) */
+.eg-header-inner {
+  padding: 0 clamp(0.65rem, 2.5vw, 1.25rem);
+  min-height: 60px;
+}
+
+.eg-brand-wrapper {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.eg-brand-tagline {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.eg-dept-badge {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+@media (max-width: 400px) {
+  .eg-dept-badge {
+    display: none !important;
+  }
+}
+
+@media (min-width: 1024px) {
+  .eg-brand-wrapper {
+    flex: 0 1 230px !important;
+    min-width: 150px !important;
+    max-width: 245px !important;
+  }
+  .eg-header-nav-desktop {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    justify-content: safe center !important;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .eg-header-nav-desktop::-webkit-scrollbar {
+    display: none;
+  }
+  .eg-header-actions-desktop {
+    flex: 0 0 auto !important;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1360px) {
+  .eg-brand-wrapper {
+    flex: 0 1 175px !important;
+    min-width: 135px !important;
+    max-width: 185px !important;
+  }
+  .eg-dept-badge {
+    display: none !important;
+  }
+  .eg-header-nav-desktop {
+    gap: 2px !important;
+  }
+  .eg-header-nav-desktop button {
+    padding: 0.38rem 0.5rem !important;
+    font-size: 0.78rem !important;
+  }
+  .eg-header-actions-desktop .eg-profile-name {
+    max-width: 88px !important;
+  }
+  .eg-header-actions-desktop .eg-alg-btn-text {
+    display: none;
+  }
+}
+
+/* Mobile Compact Stepper for Question Paper Wizard */
+.eg-wizard-mobile-summary {
+  display: none;
+}
+@media (max-width: 639px) {
+  .eg-wizard-step-label {
+    display: none !important;
+  }
+  .eg-wizard-mobile-summary {
+    display: block;
+    text-align: center;
+    margin-top: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--color-primary);
   }
 }

@@ -75,18 +75,26 @@ export default function AppHeader({
   return (
     <>
       <header style={styles.header}>
-        <div style={styles.headerInner}>
+        <div className="eg-header-inner" style={styles.headerInner}>
           {/* 1. Left: Brand & Department Identification */}
-          <div style={styles.brandWrapper}>
+          <div className="eg-brand-wrapper" style={styles.brandWrapper}>
             <div style={styles.brandIconSquircle}>
               <InstitutionLogo maxHeight={26} maxWidth={44} size={20} fallbackColor="#2563eb" />
             </div>
             <div style={styles.brandTextGroup}>
               <div style={styles.brandTitleRow}>
                 <span style={styles.brandTitle}>ExamGuard</span>
-                <span style={styles.deptBadge}>COMPUTER ENGG</span>
+                <span className="eg-dept-badge" style={styles.deptBadge}>COMPUTER ENGG</span>
               </div>
-              <span style={styles.brandTagline}>
+              <span
+                className="eg-brand-tagline"
+                style={styles.brandTagline}
+                title={
+                  branding?.college_name
+                    ? `${branding.college_short_name ? `${branding.college_short_name} • ` : ''}${branding.college_name}`
+                    : 'Secure Question Paper Management System'
+                }
+              >
                 {branding?.college_name
                   ? `${branding.college_short_name ? `${branding.college_short_name} • ` : ''}${branding.college_name}`
                   : 'Secure Question Paper Management System'}
@@ -95,7 +103,7 @@ export default function AppHeader({
           </div>
 
           {/* 2. Center: Role-Specific Navigation (Desktop >= 1024px) */}
-          <nav className="header-nav-desktop" style={styles.desktopNav}>
+          <nav className="header-nav-desktop eg-header-nav-desktop" style={styles.desktopNav}>
             {tabs.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
@@ -154,7 +162,7 @@ export default function AppHeader({
           </nav>
 
           {/* 3. Right: Quick Actions, Profile & Sign Out (Desktop >= 1024px) */}
-          <div className="header-actions-desktop" style={styles.desktopActions}>
+          <div className="header-actions-desktop eg-header-actions-desktop" style={styles.desktopActions}>
             {/* Algorithm Flow Entry Point */}
             {onOpenAlgorithmFlow && (
               <button
@@ -164,7 +172,7 @@ export default function AppHeader({
                 title="Inspect Cryptographic Security Architecture & Algorithm Flow"
               >
                 <Layers size={14} color="#0284c7" />
-                <span>Algorithm Flow</span>
+                <span className="eg-alg-btn-text">Algorithm Flow</span>
               </button>
             )}
 
@@ -185,7 +193,7 @@ export default function AppHeader({
                 <User size={14} color="#ffffff" />
               </div>
               <div style={styles.profileMeta}>
-                <span style={styles.profileName}>{userName}</span>
+                <span className="eg-profile-name" style={styles.profileName}>{userName}</span>
                 <span style={styles.profileRoleBadge}>{roleDisplay}</span>
               </div>
             </div>
@@ -391,16 +399,19 @@ const styles = {
     zIndex: 100,
     boxShadow: '0 1px 2px 0 rgba(15, 23, 42, 0.04)',
     width: '100%',
+    paddingTop: 'env(safe-area-inset-top, 0px)',
   },
   headerInner: {
     maxWidth: '1600px',
     margin: '0 auto',
-    padding: '0 1.25rem',
-    height: '62px',
+    padding: '0 clamp(0.65rem, 2.5vw, 1.25rem)',
+    minHeight: '60px',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: '1rem',
+    gap: '0.65rem',
+    width: '100%',
+    boxSizing: 'border-box',
   },
 
   // 1. Brand
@@ -408,7 +419,9 @@ const styles = {
     display: 'flex',
     alignItems: 'center',
     gap: '10px',
-    flexShrink: 0,
+    flex: '1 1 auto',
+    minWidth: 0,
+    maxWidth: '100%',
   },
   brandIconSquircle: {
     width: '36px',
@@ -420,6 +433,7 @@ const styles = {
     alignItems: 'center',
     justifyContent: 'center',
     boxShadow: '0 1px 2px 0 rgba(37, 99, 235, 0.1)',
+    flexShrink: 0,
   },
   brandIconSquircleSmall: {
     width: '28px',
@@ -430,22 +444,27 @@ const styles = {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   brandTextGroup: {
     display: 'flex',
     flexDirection: 'column',
     lineHeight: 1.2,
+    minWidth: 0,
+    flex: '1 1 auto',
   },
   brandTitleRow: {
     display: 'flex',
     alignItems: 'center',
-    gap: '8px',
+    gap: '6px',
+    minWidth: 0,
   },
   brandTitle: {
-    fontSize: '1.05rem',
+    fontSize: '1.02rem',
     fontWeight: 800,
     color: '#0f172a',
     letterSpacing: '-0.02em',
+    whiteSpace: 'nowrap',
   },
   deptBadge: {
     fontSize: '0.625rem',
@@ -461,6 +480,9 @@ const styles = {
     fontSize: '0.68rem',
     color: '#64748b',
     fontWeight: 500,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
   },
 
   // 2. Desktop Navigation
@@ -468,7 +490,8 @@ const styles = {
     display: 'flex',
     alignItems: 'center',
     gap: '4px',
-    flex: 1,
+    flex: '1 1 auto',
+    minWidth: 0,
     justifyContent: 'center',
   },
   navTab: {
@@ -619,11 +642,12 @@ const styles = {
   mobileToggleWrap: {
     display: 'none',
     alignItems: 'center',
-    gap: '8px',
+    gap: '6px',
+    flexShrink: 0,
   },
   hamburgerBtn: {
-    width: '38px',
-    height: '38px',
+    width: '40px',
+    height: '40px',
     borderRadius: '8px',
     backgroundColor: '#f8fafc',
     border: '1px solid #e2e8f0',
@@ -631,6 +655,7 @@ const styles = {
     alignItems: 'center',
     justifyContent: 'center',
     cursor: 'pointer',
+    flexShrink: 0,
   },
 
   // 5. Mobile Drawer
@@ -647,12 +672,15 @@ const styles = {
   drawerContainer: {
     width: 'min(85vw, 320px)',
     height: '100%',
+    maxHeight: '100dvh',
     backgroundColor: '#ffffff',
     borderLeft: '1px solid #e2e8f0',
     boxShadow: '-4px 0 20px rgba(0, 0, 0, 0.1)',
     display: 'flex',
     flexDirection: 'column',
     overflowY: 'auto',
+    paddingTop: 'env(safe-area-inset-top, 0px)',
+    paddingBottom: 'env(safe-area-inset-bottom, 0px)',
   },
   drawerHeader: {
     padding: '1rem',

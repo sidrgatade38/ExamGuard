@@ -189,7 +189,8 @@ export default function InstallPwaButton({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: '1rem',
+            padding: 'max(1rem, env(safe-area-inset-top, 0px)) 1rem max(1rem, env(safe-area-inset-bottom, 0px))',
+            boxSizing: 'border-box',
           }}
           onClick={() => setShowIosModal(false)}
         >
@@ -200,7 +201,10 @@ export default function InstallPwaButton({
               borderRadius: '12px',
               maxWidth: '420px',
               width: '100%',
-              padding: '1.5rem',
+              maxHeight: '90dvh',
+              overflowY: 'auto',
+              boxSizing: 'border-box',
+              padding: 'clamp(1rem, 3.5vw, 1.5rem)',
               color: '#f8fafc',
               boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)',
               position: 'relative',

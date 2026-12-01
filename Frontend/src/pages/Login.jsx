@@ -5,7 +5,7 @@ import { useInstitutionBranding } from '../context/InstitutionBrandingContext';
 import authService from '../services/authService';
 import InstitutionLogo from '../components/InstitutionLogo';
 import InstallPwaButton from '../components/InstallPwaButton';
-import { ShieldCheck, Mail, Lock, User, Phone, Building, AlertCircle, CheckCircle2, Loader2, UserPlus, LogIn } from 'lucide-react';
+import { ShieldCheck, Mail, Lock, User, Phone, Building, AlertCircle, CheckCircle2, Loader2, UserPlus, LogIn, Eye, EyeOff } from 'lucide-react';
 
 export default function Login() {
   const { user, login, isAuthenticated, loading: authLoading } = useAuth();
@@ -17,6 +17,7 @@ export default function Login() {
   // Login form state
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
 
   // Teacher Registration form state
   const [regName, setRegName] = useState('');
@@ -24,6 +25,8 @@ export default function Login() {
   const [regPhone, setRegPhone] = useState('');
   const [regPassword, setRegPassword] = useState('');
   const [regConfirmPassword, setRegConfirmPassword] = useState('');
+  const [showRegPassword, setShowRegPassword] = useState(false);
+  const [showRegConfirmPassword, setShowRegConfirmPassword] = useState(false);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -137,7 +140,7 @@ export default function Login() {
             <InstitutionLogo maxHeight={46} maxWidth={90} size={32} fallbackColor="#2563eb" />
           </div>
           {branding?.college_name && (
-            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginTop: '6px', marginBottom: '2px' }}>
+            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginTop: '6px', marginBottom: '2px', overflowWrap: 'anywhere', lineHeight: 1.4 }}>
               {branding.college_name}
             </div>
           )}
@@ -221,15 +224,24 @@ export default function Login() {
                 <Lock size={18} style={styles.fieldIcon} />
                 <input
                   id="password"
-                  type="password"
+                  type={showLoginPassword ? 'text' : 'password'}
                   autoComplete="current-password"
                   placeholder="••••••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   disabled={isSubmitting}
                   required
-                  style={styles.input}
+                  style={{ ...styles.input, paddingRight: '2.75rem' }}
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowLoginPassword((prev) => !prev)}
+                  disabled={isSubmitting}
+                  aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
+                  style={styles.passwordToggleBtn}
+                >
+                  {showLoginPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                </button>
               </div>
             </div>
 
@@ -334,14 +346,23 @@ export default function Login() {
                 <Lock size={18} style={styles.fieldIcon} />
                 <input
                   id="regPassword"
-                  type="password"
+                  type={showRegPassword ? 'text' : 'password'}
                   placeholder="••••••••••••"
                   value={regPassword}
                   onChange={(e) => setRegPassword(e.target.value)}
                   disabled={isSubmitting}
                   required
-                  style={styles.input}
+                  style={{ ...styles.input, paddingRight: '2.75rem' }}
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowRegPassword((prev) => !prev)}
+                  disabled={isSubmitting}
+                  aria-label={showRegPassword ? 'Hide password' : 'Show password'}
+                  style={styles.passwordToggleBtn}
+                >
+                  {showRegPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                </button>
               </div>
             </div>
 
@@ -353,14 +374,23 @@ export default function Login() {
                 <Lock size={18} style={styles.fieldIcon} />
                 <input
                   id="regConfirmPassword"
-                  type="password"
+                  type={showRegConfirmPassword ? 'text' : 'password'}
                   placeholder="••••••••••••"
                   value={regConfirmPassword}
                   onChange={(e) => setRegConfirmPassword(e.target.value)}
                   disabled={isSubmitting}
                   required
-                  style={styles.input}
+                  style={{ ...styles.input, paddingRight: '2.75rem' }}
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowRegConfirmPassword((prev) => !prev)}
+                  disabled={isSubmitting}
+                  aria-label={showRegConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                  style={styles.passwordToggleBtn}
+                >
+                  {showRegConfirmPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                </button>
               </div>
             </div>
 
@@ -382,7 +412,7 @@ export default function Login() {
         )}
 
         {/* PWA Direct Installation Action */}
-        <div style={{ marginTop: '1.25rem', paddingTop: '1rem', borderTop: '1px solid #1e293b' }}>
+        <div style={{ marginTop: '1.25rem', paddingTop: '1rem', borderTop: '1px solid var(--color-border)' }}>
           <InstallPwaButton variant="login" />
         </div>
       </div>
@@ -392,12 +422,15 @@ export default function Login() {
 
 const styles = {
   container: {
-    minHeight: '100vh',
+    minHeight: '100dvh',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'var(--color-background)',
-    padding: '1.25rem',
+    padding: 'clamp(0.875rem, 3vw, 1.25rem)',
+    paddingTop: 'max(clamp(0.875rem, 3vw, 1.25rem), env(safe-area-inset-top, 0px))',
+    paddingBottom: 'max(clamp(0.875rem, 3vw, 1.25rem), env(safe-area-inset-bottom, 0px))',
+    boxSizing: 'border-box',
     fontFamily: 'var(--font-inter)',
   },
   card: {
@@ -405,7 +438,8 @@ const styles = {
     maxWidth: '460px',
     backgroundColor: 'var(--color-surface)',
     borderRadius: 'var(--radius-xl)',
-    padding: '2.25rem 2rem',
+    padding: 'clamp(1.25rem, 4vw, 2.25rem) clamp(1rem, 4vw, 2rem)',
+    boxSizing: 'border-box',
     boxShadow: 'var(--shadow-xl)',
     border: '1px solid var(--color-border)',
     color: 'var(--color-text-primary)',
@@ -526,6 +560,21 @@ const styles = {
     left: '0.875rem',
     color: 'var(--color-text-muted)',
     pointerEvents: 'none',
+  },
+  passwordToggleBtn: {
+    position: 'absolute',
+    right: '0.35rem',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '36px',
+    height: '36px',
+    background: 'transparent',
+    border: 'none',
+    borderRadius: 'var(--radius-sm)',
+    color: 'var(--color-text-muted)',
+    cursor: 'pointer',
+    padding: 0,
   },
   input: {
     width: '100%',

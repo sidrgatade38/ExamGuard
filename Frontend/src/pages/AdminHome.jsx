@@ -999,7 +999,7 @@ export default function AdminHome() {
             </section>
 
             {/* Sub-tab navigation */}
-            <div style={{ display: 'flex', gap: '8px', marginBottom: '1.2rem', borderBottom: '1px solid var(--color-border)', paddingBottom: '0.5rem' }}>
+            <div className="eg-responsive-tabs" style={{ display: 'flex', gap: '8px', marginBottom: '1.2rem', borderBottom: '1px solid var(--color-border)', paddingBottom: '0.5rem' }}>
               <button
                 type="button"
                 onClick={() => setAcademicConfigSubTab('titles')}
@@ -1010,6 +1010,8 @@ export default function AdminHome() {
                   fontSize: '0.85rem',
                   border: 'none',
                   cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
                   backgroundColor: academicConfigSubTab === 'titles' ? 'var(--color-primary)' : 'var(--color-surface)',
                   color: academicConfigSubTab === 'titles' ? '#ffffff' : 'var(--color-structure)',
                 }}
@@ -1027,6 +1029,8 @@ export default function AdminHome() {
                   fontSize: '0.85rem',
                   border: 'none',
                   cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
                   backgroundColor: academicConfigSubTab === 'patterns' ? 'var(--color-primary)' : 'var(--color-surface)',
                   color: academicConfigSubTab === 'patterns' ? '#ffffff' : 'var(--color-structure)',
                 }}
@@ -1044,6 +1048,8 @@ export default function AdminHome() {
                   fontSize: '0.85rem',
                   border: 'none',
                   cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
                   backgroundColor: academicConfigSubTab === 'subjects' ? 'var(--color-primary)' : 'var(--color-surface)',
                   color: academicConfigSubTab === 'subjects' ? '#ffffff' : 'var(--color-structure)',
                 }}
@@ -1061,6 +1067,8 @@ export default function AdminHome() {
                   fontSize: '0.85rem',
                   border: 'none',
                   cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
                   backgroundColor: academicConfigSubTab === 'courses' ? 'var(--color-primary)' : 'var(--color-surface)',
                   color: academicConfigSubTab === 'courses' ? '#ffffff' : 'var(--color-structure)',
                 }}
@@ -1078,6 +1086,8 @@ export default function AdminHome() {
                   fontSize: '0.85rem',
                   border: 'none',
                   cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
                   backgroundColor: academicConfigSubTab === 'designations' ? 'var(--color-primary)' : 'var(--color-surface)',
                   color: academicConfigSubTab === 'designations' ? '#ffffff' : 'var(--color-structure)',
                 }}
@@ -1089,6 +1099,7 @@ export default function AdminHome() {
             {/* Sub-tab 1: Paper Titles */}
             {academicConfigSubTab === 'titles' && (
               <section style={styles.tableCard}>
+                <div style={styles.tableResponsive}>
                 <table style={styles.table}>
                   <thead>
                     <tr style={styles.thRow}>
@@ -1136,12 +1147,14 @@ export default function AdminHome() {
                     ))}
                   </tbody>
                 </table>
+                </div>
               </section>
             )}
 
             {/* Sub-tab 2: Patterns */}
             {academicConfigSubTab === 'patterns' && (
               <section style={styles.tableCard}>
+                <div style={styles.tableResponsive}>
                 <table style={styles.table}>
                   <thead>
                     <tr style={styles.thRow}>
@@ -1179,12 +1192,14 @@ export default function AdminHome() {
                     ))}
                   </tbody>
                 </table>
+                </div>
               </section>
             )}
 
             {/* Sub-tab 3: Subjects */}
             {academicConfigSubTab === 'subjects' && (
               <section style={styles.tableCard}>
+                <div style={styles.tableResponsive}>
                 <table style={styles.table}>
                   <thead>
                     <tr style={styles.thRow}>
@@ -1227,12 +1242,14 @@ export default function AdminHome() {
                     ))}
                   </tbody>
                 </table>
+                </div>
               </section>
             )}
 
             {/* Sub-tab 4: Courses */}
             {academicConfigSubTab === 'courses' && (
               <section style={styles.tableCard}>
+                <div style={styles.tableResponsive}>
                 <table style={styles.table}>
                   <thead>
                     <tr style={styles.thRow}>
@@ -1276,11 +1293,13 @@ export default function AdminHome() {
                     ))}
                   </tbody>
                 </table>
+                </div>
               </section>
             )}
             {/* Sub-tab 5: Designations */}
             {academicConfigSubTab === 'designations' && (
               <section style={styles.tableCard}>
+                <div style={styles.tableResponsive}>
                 <table style={styles.table}>
                   <thead>
                     <tr style={styles.thRow}>
@@ -1331,6 +1350,7 @@ export default function AdminHome() {
                     )}
                   </tbody>
                 </table>
+                </div>
               </section>
             )}
 
@@ -2335,7 +2355,7 @@ export default function AdminHome() {
                         style={styles.formInput}
                       />
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '10px' }}>
                       <div style={styles.formField}>
                         <label style={styles.formLabel}>Subject Code</label>
                         <input
@@ -2357,7 +2377,7 @@ export default function AdminHome() {
                         />
                       </div>
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '10px' }}>
                       <div style={styles.formField}>
                         <label style={styles.formLabel}>Semester</label>
                         <select
@@ -2686,8 +2706,10 @@ const styles = {
     borderBottomColor: 'var(--color-accent)',
   },
   main: {
-    padding: '1.75rem 1.25rem',
+    padding: 'clamp(1rem, 3vw, 1.75rem) clamp(0.75rem, 3vw, 1.25rem)',
     maxWidth: '1360px',
+    width: '100%',
+    boxSizing: 'border-box',
     margin: '0 auto',
     display: 'flex',
     flexDirection: 'column',
@@ -2793,7 +2815,8 @@ const styles = {
     display: 'flex',
     flexDirection: 'column',
     gap: '0.35rem',
-    flex: '1 1 180px',
+    flex: '1 1 min(100%, 180px)',
+    minWidth: 0,
   },
   filterLabel: {
     fontSize: '0.75rem',
@@ -2817,6 +2840,7 @@ const styles = {
     fontSize: '0.85rem',
     outline: 'none',
     minHeight: '44px',
+    width: '100%',
     boxSizing: 'border-box',
   },
   selectInput: {
@@ -2828,6 +2852,7 @@ const styles = {
     fontSize: '0.85rem',
     outline: 'none',
     minHeight: '44px',
+    width: '100%',
     boxSizing: 'border-box',
   },
   dateInput: {
@@ -2839,6 +2864,7 @@ const styles = {
     fontSize: '0.85rem',
     outline: 'none',
     minHeight: '44px',
+    width: '100%',
     boxSizing: 'border-box',
   },
   refreshBtn: {
@@ -3170,7 +3196,9 @@ const styles = {
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 1000,
-    padding: '1rem',
+    padding: 'max(0.75rem, env(safe-area-inset-top, 0px)) 0.75rem max(0.75rem, env(safe-area-inset-bottom, 0px))',
+    boxSizing: 'border-box',
+    overflowY: 'auto',
   },
   modalCard: {
     backgroundColor: 'var(--color-surface)',
@@ -3178,7 +3206,7 @@ const styles = {
     border: '1px solid var(--color-border)',
     width: '100%',
     maxWidth: '560px',
-    maxHeight: '90vh',
+    maxHeight: '90dvh',
     display: 'flex',
     flexDirection: 'column',
     overflow: 'hidden',

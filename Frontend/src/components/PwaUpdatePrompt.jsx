@@ -55,8 +55,10 @@ export default function PwaUpdatePrompt() {
       aria-live="polite"
       style={{
         position: 'fixed',
-        bottom: '1.25rem',
-        right: '1.25rem',
+        bottom: 'max(1rem, env(safe-area-inset-bottom, 0px))',
+        right: 'max(1rem, env(safe-area-inset-right, 0px))',
+        left: 'max(1rem, env(safe-area-inset-left, 0px))',
+        marginLeft: 'auto',
         zIndex: 9999,
         backgroundColor: '#0f172a',
         border: '1px solid #38bdf8',
@@ -65,7 +67,8 @@ export default function PwaUpdatePrompt() {
         color: '#f8fafc',
         boxShadow: '0 10px 25px -3px rgba(0, 0, 0, 0.6), 0 4px 6px -2px rgba(56, 189, 248, 0.2)',
         maxWidth: '380px',
-        width: 'calc(100vw - 2.5rem)',
+        width: 'calc(100vw - 2rem)',
+        boxSizing: 'border-box',
         fontFamily: 'Inter, sans-serif',
       }}
     >

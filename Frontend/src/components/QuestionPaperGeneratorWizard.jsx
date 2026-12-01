@@ -1266,11 +1266,14 @@ export default function QuestionPaperGeneratorWizard({ initialDraft = null, reci
               >
                 {step > s.num ? <CheckCircle2 size={16} /> : s.num}
               </div>
-              <span style={step === s.num ? styles.stepLabelActive : styles.stepLabel}>
+              <span className="eg-wizard-step-label" style={step === s.num ? styles.stepLabelActive : styles.stepLabel}>
                 {s.label}
               </span>
             </div>
           ))}
+        </div>
+        <div className="eg-wizard-mobile-summary">
+          Step {step} of 5: {['Blueprint', 'Question Bank', 'Feasibility', 'Validation & Sets', 'Submit'][step - 1]}
         </div>
       </div>
 
@@ -1342,8 +1345,8 @@ export default function QuestionPaperGeneratorWizard({ initialDraft = null, reci
 
           <div style={styles.grid2}>
             {/* Paper Title Dropdown / Custom Field */}
-            <div style={{ gridColumn: 'span 2' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+            <div style={{ gridColumn: '1 / -1' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '4px' }}>
                 <label style={styles.label}>
                   Paper Title <span style={{ color: '#ef4444' }}>*</span>
                 </label>
@@ -1400,6 +1403,7 @@ export default function QuestionPaperGeneratorWizard({ initialDraft = null, reci
                   color: 'var(--color-structure)',
                   display: 'flex',
                   alignItems: 'center',
+                  flexWrap: 'wrap',
                   gap: '8px',
                   fontWeight: '600',
                   border: '1px solid var(--color-border)',
@@ -1706,7 +1710,7 @@ export default function QuestionPaperGeneratorWizard({ initialDraft = null, reci
             </div>
 
             {/* Subject Selection (Searchable, Full Catalog & + Add Subject) */}
-            <div style={{ gridColumn: 'span 2' }}>
+            <div style={{ gridColumn: '1 / -1' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px', flexWrap: 'wrap', gap: '8px' }}>
                 <label style={styles.label}>
                   Subject (Fast Search by Code, Full Title, or Short Name) <span style={{ color: '#ef4444' }}>*</span>
@@ -2091,7 +2095,7 @@ export default function QuestionPaperGeneratorWizard({ initialDraft = null, reci
                       />
                     </div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                    <div className="eg-grid-2-responsive" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                       <div>
                         <label style={styles.label}>Total Marks Allocation *</label>
                         <input
@@ -2689,8 +2693,8 @@ export default function QuestionPaperGeneratorWizard({ initialDraft = null, reci
           </div>
 
           <div style={styles.cardHeader}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px' }}>
+              <div style={{ minWidth: 0, flex: '1 1 min(100%, 280px)' }}>
                 <h3 style={styles.cardTitle}>Step 4: Candidate Sets Structural Validation &amp; Integrity Audit</h3>
                 <p style={styles.cardSubtitle}>
                   Server-side generated examination sets verified against official university curriculum structure.
@@ -2868,8 +2872,8 @@ export default function QuestionPaperGeneratorWizard({ initialDraft = null, reci
                     {/* Primary Question Box */}
                     {sec.primaryQuestion && (
                       <div style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '12px 14px', marginBottom: '10px' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
-                          <div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 6px', minWidth: 0 }}>
                             <span style={{ fontWeight: 800, fontSize: '14px', color: '#0284c7', marginRight: '8px' }}>
                               Q{sec.primaryQuestionNumber}
                             </span>
@@ -2888,7 +2892,7 @@ export default function QuestionPaperGeneratorWizard({ initialDraft = null, reci
                             )}
                           </div>
 
-                          <div style={{ display: 'flex', gap: '6px' }}>
+                          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                             <button
                               type="button"
                               onClick={() => handleOpenEditSetQuestion(secIdx, 'primary', sec.primaryQuestion)}
@@ -2967,7 +2971,7 @@ export default function QuestionPaperGeneratorWizard({ initialDraft = null, reci
                             <img
                               src={sec.primaryQuestion.image?.dataUrl || sec.primaryQuestion.image || sec.primaryQuestion.imageData || sec.primaryQuestion.imageUrl}
                               alt="Question Diagram"
-                              style={{ maxWidth: '240px', maxHeight: '120px', objectFit: 'contain', border: '1px solid #cbd5e1', borderRadius: '4px', padding: '2px' }}
+                              style={{ maxWidth: 'min(100%, 240px)', maxHeight: '120px', objectFit: 'contain', border: '1px solid #cbd5e1', borderRadius: '4px', padding: '2px' }}
                             />
                           </div>
                         )}
@@ -2982,8 +2986,8 @@ export default function QuestionPaperGeneratorWizard({ initialDraft = null, reci
                         </div>
 
                         <div style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '12px 14px' }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
-                            <div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
+                            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 6px', minWidth: 0 }}>
                               <span style={{ fontWeight: 800, fontSize: '14px', color: '#7c3aed', marginRight: '8px' }}>
                                 Q{sec.alternativeQuestionNumber}
                               </span>
@@ -3002,7 +3006,7 @@ export default function QuestionPaperGeneratorWizard({ initialDraft = null, reci
                               )}
                             </div>
 
-                            <div style={{ display: 'flex', gap: '6px' }}>
+                            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                               <button
                                 type="button"
                                 onClick={() => handleOpenEditSetQuestion(secIdx, 'alternative', sec.alternativeQuestion)}
@@ -3189,7 +3193,7 @@ export default function QuestionPaperGeneratorWizard({ initialDraft = null, reci
                                 <img
                                   src={(sq.image?.dataUrl) || sq.image || sq.imageData || sq.imageUrl}
                                   alt="Attached diagram"
-                                  style={{ maxWidth: '320px', maxHeight: '160px', objectFit: 'contain', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '4px', backgroundColor: '#ffffff' }}
+                                  style={{ maxWidth: 'min(100%, 320px)', maxHeight: '160px', objectFit: 'contain', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '4px', backgroundColor: '#ffffff' }}
                                 />
                                 <div style={{ fontSize: '10px', color: '#64748b', fontStyle: 'italic', marginTop: '2px' }}>[Figure / Diagram]</div>
                               </div>
@@ -3218,7 +3222,7 @@ export default function QuestionPaperGeneratorWizard({ initialDraft = null, reci
                                 <img
                                   src={(sq.image?.dataUrl) || sq.image || sq.imageData || sq.imageUrl}
                                   alt="Attached diagram"
-                                  style={{ maxWidth: '320px', maxHeight: '160px', objectFit: 'contain', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '4px', backgroundColor: '#ffffff' }}
+                                  style={{ maxWidth: 'min(100%, 320px)', maxHeight: '160px', objectFit: 'contain', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '4px', backgroundColor: '#ffffff' }}
                                 />
                                 <div style={{ fontSize: '10px', color: '#64748b', fontStyle: 'italic', marginTop: '2px' }}>[Figure / Diagram]</div>
                               </div>
@@ -3961,7 +3965,7 @@ export default function QuestionPaperGeneratorWizard({ initialDraft = null, reci
                     </div>
 
                     {/* Pair Details: Group Label & Unit */}
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '10px' }}>
+                    <div className="eg-grid-2-responsive" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '10px' }}>
                       <div>
                         <label style={{ fontSize: '12px', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>
                           Syllabus Unit
@@ -4323,7 +4327,7 @@ export default function QuestionPaperGeneratorWizard({ initialDraft = null, reci
                   />
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '12px' }}>
                   <div>
                     <label style={styles.label}>Subject Code <span style={{ color: '#ef4444' }}>*</span></label>
                     <input
@@ -4347,7 +4351,7 @@ export default function QuestionPaperGeneratorWizard({ initialDraft = null, reci
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '12px' }}>
                   <div>
                     <label style={styles.label}>Class / Year <span style={{ color: '#ef4444' }}>*</span></label>
                     <select
@@ -4375,7 +4379,7 @@ export default function QuestionPaperGeneratorWizard({ initialDraft = null, reci
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '12px' }}>
                   <div>
                     <label style={styles.label}>Academic Pattern</label>
                     <select
@@ -4451,7 +4455,7 @@ const styles = {
     boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)',
   },
   wizardHeader: {
-    padding: '24px',
+    padding: 'clamp(14px, 3vw, 24px)',
     borderBottom: '1px solid #f1f5f9',
     backgroundColor: '#fafafa',
   },
@@ -4520,7 +4524,7 @@ const styles = {
     color: '#1e293b',
   },
   stepContent: {
-    padding: '28px',
+    padding: 'clamp(14px, 3vw, 28px)',
   },
   cardHeader: {
     marginBottom: '20px',
@@ -4586,7 +4590,7 @@ const styles = {
   },
   groupList: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))',
     gap: '10px',
   },
   groupCard: {
@@ -4615,6 +4619,8 @@ const styles = {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: '12px',
     marginTop: '28px',
     paddingTop: '20px',
     borderTop: '1px solid #f1f5f9',
@@ -4771,7 +4777,7 @@ const styles = {
   },
   validationGrid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))',
     gap: '16px',
   },
   validationCard: {
@@ -4860,7 +4866,8 @@ const styles = {
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 1050,
-    padding: '12px',
+    padding: 'max(10px, env(safe-area-inset-top, 0px)) 10px max(10px, env(safe-area-inset-bottom, 0px))',
+    boxSizing: 'border-box',
     overflowY: 'auto',
   },
   modalCard: {
@@ -4868,7 +4875,7 @@ const styles = {
     borderRadius: '12px',
     maxWidth: '680px',
     width: '100%',
-    maxHeight: 'min(92vh, 850px)',
+    maxHeight: 'min(92dvh, 850px)',
     display: 'flex',
     flexDirection: 'column',
     boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',

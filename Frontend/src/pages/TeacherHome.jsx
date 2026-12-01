@@ -736,8 +736,8 @@ export default function TeacherHome() {
                 gap: '1.25rem',
               }}
             >
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.4rem' }}>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.4rem' }}>
                   {branding?.college_name && (
                     <span
                       style={{
@@ -1060,7 +1060,7 @@ export default function TeacherHome() {
                   boxShadow: 'var(--shadow-sm)',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1.25rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem' }}>
                   <div
                     style={{
                       width: '56px',
@@ -1071,11 +1071,12 @@ export default function TeacherHome() {
                       alignItems: 'center',
                       justifyContent: 'center',
                       border: '2px solid var(--color-primary-border)',
+                      flexShrink: 0,
                     }}
                   >
                     <User size={28} color="var(--color-primary)" />
                   </div>
-                  <div>
+                  <div style={{ minWidth: 0, flex: '1 1 min(100%, 180px)', overflowWrap: 'anywhere' }}>
                     <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: 'var(--color-structure)' }}>
                       {profileData?.name || user?.name}
                     </h3>
@@ -1089,45 +1090,45 @@ export default function TeacherHome() {
                 </div>
 
                 <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '1rem', display: 'flex', flexDirection: 'column', gap: '0.75rem', fontSize: '0.85rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '4px 12px' }}>
                     <span style={{ color: 'var(--color-text-muted)' }}>Department:</span>
                     <strong style={{ color: 'var(--color-structure)' }}>Department of Computer Engineering</strong>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '4px 12px' }}>
                     <span style={{ color: 'var(--color-text-muted)' }}>Faculty ID:</span>
                     <strong style={{ fontFamily: 'var(--font-jetbrains)', color: 'var(--color-primary)' }}>
                       {profileData?.facultyId || profileData?.faculty_id || 'COMP-FAC-001'}
                     </strong>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '4px 12px' }}>
                     <span style={{ color: 'var(--color-text-muted)' }}>Account Status:</span>
                     <span style={{ color: '#16a34a', fontWeight: 700 }}>● Active</span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '4px 12px' }}>
                     <span style={{ color: 'var(--color-text-muted)' }}>Role Scope:</span>
                     <span>TEACHER (Computer Engineering)</span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '4px 12px' }}>
                     <span style={{ color: 'var(--color-text-muted)' }}>Mobile Number:</span>
                     <span style={{ fontWeight: 600 }}>{profileData?.phone || profileData?.mobileNumber || profileData?.mobile_number || 'Not configured'}</span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '4px 12px' }}>
                     <span style={{ color: 'var(--color-text-muted)' }}>Qualification:</span>
                     <span>{profileData?.qualification || 'M.E. (Computer Engineering)'}</span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '4px 12px' }}>
                     <span style={{ color: 'var(--color-text-muted)' }}>Specialization:</span>
                     <span>{profileData?.specialization || 'Computer Engineering & System Architecture'}</span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '4px 12px' }}>
                     <span style={{ color: 'var(--color-text-muted)' }}>Experience:</span>
                     <span>{profileData?.experienceYears || profileData?.experience_years ? `${profileData.experienceYears || profileData.experience_years} Years` : '5 Years'}</span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '4px 12px' }}>
                     <span style={{ color: 'var(--color-text-muted)' }}>Account Created:</span>
                     <span>{user?.created_at || user?.createdAt ? new Date(user.created_at || user.createdAt).toLocaleDateString() : 'Active Member'}</span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '4px 12px' }}>
                     <span style={{ color: 'var(--color-text-muted)' }}>Last Profile Update:</span>
                     <span>{profileData?.updatedAt || profileData?.updated_at ? new Date(profileData.updatedAt || profileData.updated_at).toLocaleString() : 'Recently'}</span>
                   </div>
@@ -1886,7 +1887,7 @@ export default function TeacherHome() {
                     Envelope Encryption
                   </span>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem', marginBottom: '0.5rem', fontSize: '0.75rem', color: '#94a3b8' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '0.5rem', marginBottom: '0.5rem', fontSize: '0.75rem', color: '#94a3b8' }}>
                   <div><strong style={{ color: '#cbd5e1' }}>Cipher:</strong> AES-256-GCM</div>
                   <div><strong style={{ color: '#cbd5e1' }}>Key Wrap:</strong> RSA-OAEP (SHA-256)</div>
                   <div><strong style={{ color: '#cbd5e1' }}>Storage:</strong> Private Bucket</div>
@@ -2075,7 +2076,7 @@ export default function TeacherHome() {
                       <p style={{ margin: '0 0 0.5rem 0', fontSize: '0.85rem', color: '#e2e8f0', lineHeight: '1.4' }}>
                         {answerKeyData.submissionWindow.message}
                       </p>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem', fontSize: '0.75rem', color: '#94a3b8' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '0.5rem', fontSize: '0.75rem', color: '#94a3b8' }}>
                         <div><strong>Exam Date:</strong> {answerKeyData.submissionWindow.examDate}</div>
                         <div><strong>Preferred (0–2d):</strong> {answerKeyData.submissionWindow.preferredDeadline}</div>
                         <div><strong>Max Cutoff (4d):</strong> {answerKeyData.submissionWindow.maxDeadline}</div>
@@ -2128,12 +2129,12 @@ export default function TeacherHome() {
                             AES-256-GCM + RSA-OAEP
                           </span>
                         </div>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.5rem', fontSize: '0.75rem', color: '#94a3b8' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '0.5rem', fontSize: '0.75rem', color: '#94a3b8' }}>
                           <div><strong style={{ color: '#cbd5e1' }}>Algorithm:</strong> {answerKeyData.digitalSignature?.algorithm || 'RSA-PSS-SHA256'}</div>
                           <div><strong style={{ color: '#cbd5e1' }}>Storage:</strong> Private Bucket</div>
-                          <div style={{ gridColumn: 'span 2' }}>
+                          <div style={{ gridColumn: '1 / -1', overflowWrap: 'anywhere' }}>
                             <strong style={{ color: '#cbd5e1' }}>Ciphertext Digest:</strong>{' '}
-                            <code style={{ fontSize: '0.7rem', color: '#93c5fd' }}>{answerKeyData.digitalSignature?.fileHash || 'Protected'}</code>
+                            <code style={{ fontSize: '0.7rem', color: '#93c5fd', wordBreak: 'break-all' }}>{answerKeyData.digitalSignature?.fileHash || 'Protected'}</code>
                           </div>
                         </div>
                       </div>
@@ -2575,8 +2576,9 @@ const styles = {
   main: {
     maxWidth: '1280px',
     margin: '0 auto',
-    padding: '1.75rem 1.25rem',
+    padding: 'clamp(1rem, 3vw, 1.75rem) clamp(0.75rem, 3vw, 1.25rem)',
     width: '100%',
+    boxSizing: 'border-box',
   },
   tabBar: {
     display: 'flex',
@@ -2677,6 +2679,7 @@ const styles = {
   },
   searchInput: {
     width: '100%',
+    boxSizing: 'border-box',
     padding: '0.75rem 1rem',
     backgroundColor: 'var(--color-surface)',
     border: '1px solid var(--color-border-strong)',
@@ -3090,7 +3093,8 @@ const styles = {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: '1rem',
+    padding: 'max(0.75rem, env(safe-area-inset-top, 0px)) 0.75rem max(0.75rem, env(safe-area-inset-bottom, 0px))',
+    boxSizing: 'border-box',
     zIndex: 1000,
     overflowY: 'auto',
   },
@@ -3100,7 +3104,7 @@ const styles = {
     borderRadius: 'var(--radius-xl)',
     width: '100%',
     maxWidth: '580px',
-    maxHeight: '90vh',
+    maxHeight: '90dvh',
     boxShadow: 'var(--shadow-xl)',
     display: 'flex',
     flexDirection: 'column',

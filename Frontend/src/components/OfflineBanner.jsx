@@ -102,7 +102,8 @@ export default function OfflineBanner() {
         backgroundColor: '#7f1d1d',
         borderBottom: '1px solid #ef4444',
         color: '#fef2f2',
-        padding: '0.65rem 1.25rem',
+        padding: '0.65rem clamp(0.75rem, 3vw, 1.25rem)',
+        boxSizing: 'border-box',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
@@ -112,7 +113,7 @@ export default function OfflineBanner() {
         fontFamily: 'Inter, sans-serif',
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flex: '1 1 300px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flex: '1 1 min(100%, 240px)', minWidth: 0 }}>
         <div style={{ backgroundColor: 'rgba(239, 68, 68, 0.25)', padding: '0.4rem', borderRadius: '6px' }}>
           <WifiOff size={18} color="#fca5a5" />
         </div>

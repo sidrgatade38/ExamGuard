@@ -53,12 +53,13 @@ export default function QuestionPaperHeaderPreview({
         backgroundColor: '#ffffff',
         border: '1px solid #cbd5e1',
         borderRadius: '8px',
-        padding: compact ? '16px' : '24px 28px',
+        padding: compact ? 'clamp(10px, 3vw, 16px)' : 'clamp(12px, 3.5vw, 24px) clamp(10px, 3.5vw, 28px)',
         color: '#0f172a',
         fontFamily: "'Inter', Georgia, serif",
         boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
         width: '100%',
         boxSizing: 'border-box',
+        overflowWrap: 'anywhere',
       }}
     >
       {/* Top University Row: Total Questions, Set Code, Seat Box */}
@@ -67,6 +68,8 @@ export default function QuestionPaperHeaderPreview({
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'flex-start',
+          flexWrap: 'wrap',
+          gap: '8px',
           marginBottom: '12px',
           fontSize: '11px',
         }}
@@ -89,7 +92,8 @@ export default function QuestionPaperHeaderPreview({
             fontSize: '10px',
             fontWeight: 700,
             letterSpacing: '0.5px',
-            minWidth: '130px',
+            minWidth: 'min(120px, 100%)',
+            boxSizing: 'border-box',
             textAlign: 'left',
           }}
         >
@@ -102,9 +106,10 @@ export default function QuestionPaperHeaderPreview({
         style={{
           display: 'flex',
           flexDirection: showLogo && effectiveLogoUrl && logoAlign === 'left' ? 'row' : 'column',
+          flexWrap: 'wrap',
           alignItems: showLogo && effectiveLogoUrl && logoAlign === 'left' ? 'center' : headerAlign === 'left' ? 'flex-start' : 'center',
           justifyContent: showLogo && effectiveLogoUrl && logoAlign === 'left' ? 'flex-start' : 'center',
-          gap: showLogo && effectiveLogoUrl && logoAlign === 'left' ? '16px' : '0px',
+          gap: showLogo && effectiveLogoUrl && logoAlign === 'left' ? '12px 16px' : '0px',
           textAlign: headerAlign,
           marginBottom: '14px',
           width: '100%',
@@ -137,7 +142,8 @@ export default function QuestionPaperHeaderPreview({
         {/* Text Details Column */}
         <div
           style={{
-            flex: 1,
+            flex: '1 1 min(100%, 200px)',
+            minWidth: 0,
             display: 'flex',
             flexDirection: 'column',
             alignItems: headerAlign === 'left' ? 'flex-start' : 'center',
@@ -257,6 +263,8 @@ export default function QuestionPaperHeaderPreview({
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '6px 12px',
           fontSize: '11.5px',
           fontWeight: 700,
           borderBottom: '1px solid #0f172a',

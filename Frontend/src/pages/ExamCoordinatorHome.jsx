@@ -697,7 +697,7 @@ export default function ExamCoordinatorHome() {
           <section id="papers-workspace" style={styles.papersSection}>
             <div style={styles.sectionHeader}>
               <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
                   <h2 style={styles.sectionTitle}>Assigned Examination Question Papers</h2>
                   <span style={styles.countBadge}>
                     {filteredPapers.length} of {papers.length} Papers
@@ -1193,7 +1193,7 @@ export default function ExamCoordinatorHome() {
           <section style={styles.sectionCard}>
             <div style={styles.sectionHeader}>
               <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
                   <Clock size={20} color="#eab308" />
                   <h3 style={styles.sectionTitle}>Upcoming Examination Deliveries</h3>
                 </div>
@@ -1363,7 +1363,7 @@ export default function ExamCoordinatorHome() {
                     <span style={styles.metaLabel}>Encryption Scheme</span>
                     <span style={styles.metaValMono}>AES-256-GCM (RSA-OAEP Wrapped)</span>
                   </div>
-                  <div style={{ ...styles.metaItem, gridColumn: 'span 2' }}>
+                  <div style={{ ...styles.metaItem, gridColumn: '1 / -1' }}>
                     <span style={styles.metaLabel}>Ciphertext SHA-256 Hash</span>
                     <span style={styles.metaValHash}>
                       {selectedPaper.digitalSignature?.fileHash || 'Protected Ciphertext Digest'}
@@ -1439,7 +1439,7 @@ export default function ExamCoordinatorHome() {
                     <span style={styles.metaLabel}>Signature Algorithm</span>
                     <span style={styles.metaValMono}>{activeProofModal.digitalSignature?.algorithm || 'RSA-PSS-SHA256'}</span>
                   </div>
-                  <div style={{ ...styles.metaItem, gridColumn: 'span 2' }}>
+                  <div style={{ ...styles.metaItem, gridColumn: '1 / -1' }}>
                     <span style={styles.metaLabel}>Verified Ciphertext Digest (SHA-256)</span>
                     <span style={styles.metaValHash}>{activeProofModal.digitalSignature?.fileHash || 'Computed Valid Digest'}</span>
                   </div>
@@ -1578,7 +1578,7 @@ export default function ExamCoordinatorHome() {
                             <span style={styles.metaLabel}>Encryption Scheme</span>
                             <span style={styles.metaValMono}>AES-256-GCM (RSA-OAEP Wrapped)</span>
                           </div>
-                          <div style={{ ...styles.metaItem, gridColumn: 'span 2' }}>
+                          <div style={{ ...styles.metaItem, gridColumn: '1 / -1' }}>
                             <span style={styles.metaLabel}>Ciphertext SHA-256 Digest</span>
                             <span style={styles.metaValHash}>
                               {answerKeyData.digitalSignature?.fileHash || 'Protected Ciphertext Digest'}
@@ -2033,8 +2033,9 @@ const styles = {
   main: {
     maxWidth: '1360px',
     margin: '0 auto',
-    padding: '1.75rem 1.25rem 4rem',
+    padding: 'clamp(1rem, 3vw, 1.75rem) clamp(0.75rem, 3vw, 1.25rem) clamp(2rem, 5vw, 4rem)',
     width: '100%',
+    boxSizing: 'border-box',
   },
   welcomeBanner: {
     display: 'flex',
@@ -2266,6 +2267,9 @@ const styles = {
     borderRadius: 'var(--radius-md)',
     padding: '0 0.75rem',
     minHeight: '42px',
+    maxWidth: '100%',
+    minWidth: 0,
+    boxSizing: 'border-box',
   },
   select: {
     backgroundColor: 'transparent',
@@ -2275,6 +2279,8 @@ const styles = {
     padding: '0.6rem 0',
     outline: 'none',
     cursor: 'pointer',
+    maxWidth: '100%',
+    minWidth: 0,
   },
   refreshBtn: {
     display: 'flex',
@@ -2826,13 +2832,14 @@ const styles = {
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 1000,
-    padding: '1rem',
+    padding: 'max(0.75rem, env(safe-area-inset-top, 0px)) 0.75rem max(0.75rem, env(safe-area-inset-bottom, 0px))',
+    boxSizing: 'border-box',
     overflowY: 'auto',
   },
   modalContent: {
     width: '100%',
     maxWidth: '650px',
-    maxHeight: '90vh',
+    maxHeight: '90dvh',
     backgroundColor: 'var(--color-surface)',
     borderRadius: 'var(--radius-xl)',
     border: '1px solid var(--color-border)',
@@ -2844,8 +2851,9 @@ const styles = {
   modalHeader: {
     display: 'flex',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: '1.25rem 1.5rem',
+    alignItems: 'flex-start',
+    gap: '0.75rem',
+    padding: 'clamp(1rem, 3vw, 1.25rem) clamp(1rem, 3.5vw, 1.5rem)',
     borderBottom: '1px solid var(--color-border)',
   },
   modalTitle: {
@@ -2853,6 +2861,8 @@ const styles = {
     fontWeight: '700',
     color: 'var(--color-structure)',
     margin: 0,
+    minWidth: 0,
+    overflowWrap: 'anywhere',
   },
   modalCloseBtn: {
     background: 'transparent',
@@ -2861,11 +2871,13 @@ const styles = {
     cursor: 'pointer',
     padding: '4px',
     display: 'flex',
+    flexShrink: 0,
   },
   modalBody: {
-    padding: '1.5rem',
-    maxHeight: '75vh',
+    padding: 'clamp(1rem, 3.5vw, 1.5rem)',
+    maxHeight: '75dvh',
     overflowY: 'auto',
+    WebkitOverflowScrolling: 'touch',
   },
   modalSection: {
     marginBottom: '1.25rem',

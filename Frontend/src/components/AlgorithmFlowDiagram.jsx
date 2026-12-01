@@ -238,8 +238,8 @@ export default function AlgorithmFlowDiagram({ isOpen, onClose }) {
             <div style={styles.headerIconBadge}>
               <Layers size={22} color="#2563eb" strokeWidth={2.2} />
             </div>
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                 <h2 id="flow-dialog-title" style={styles.dialogTitle}>
                   ExamGuard Cryptographic Architecture Flow
                 </h2>
@@ -309,17 +309,17 @@ export default function AlgorithmFlowDiagram({ isOpen, onClose }) {
                 <div style={styles.legendRow}>
                   <div style={styles.legendItem}>
                     <span style={{ ...styles.legendDot, backgroundColor: '#2563eb' }}></span>
-                    <strong>Teacher Workspace</strong>: Ingestion, AES-256-GCM Encryption, RSA-OAEP Key Wrap &amp; RSA-PSS Signing
+                    <span><strong>Teacher Workspace</strong>: Ingestion, AES-256-GCM Encryption, RSA-OAEP Key Wrap &amp; RSA-PSS Signing</span>
                   </div>
                   <div style={styles.legendDivider}>&rarr;</div>
                   <div style={styles.legendItem}>
                     <span style={{ ...styles.legendDot, backgroundColor: '#475569' }}></span>
-                    <strong>Storage Layer</strong>: Isolated Ciphertext (.enc) &amp; Relational Key Isolation
+                    <span><strong>Storage Layer</strong>: Isolated Ciphertext (.enc) &amp; Relational Key Isolation</span>
                   </div>
                   <div style={styles.legendDivider}>&rarr;</div>
                   <div style={styles.legendItem}>
                     <span style={{ ...styles.legendDot, backgroundColor: '#059669' }}></span>
-                    <strong>Exam Cell Workspace</strong>: RBAC Time-Lock Gate &amp; Verify-Before-Decrypt Pipeline
+                    <span><strong>Exam Cell Workspace</strong>: RBAC Time-Lock Gate &amp; Verify-Before-Decrypt Pipeline</span>
                   </div>
                 </div>
               </div>
@@ -327,7 +327,7 @@ export default function AlgorithmFlowDiagram({ isOpen, onClose }) {
               {/* SECTION A: ENCRYPTION & SIGNING PIPELINE (Teacher Side) */}
               <div style={styles.phaseContainer}>
                 <div style={styles.phaseHeader}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', minWidth: 0 }}>
                     <span style={{ ...styles.phaseBadge, backgroundColor: '#dbeafe', color: '#1d4ed8', borderColor: '#bfdbfe' }}>
                       PATH A: INGESTION, ENCRYPTION &amp; DIGITAL SIGNING
                     </span>
@@ -382,7 +382,7 @@ export default function AlgorithmFlowDiagram({ isOpen, onClose }) {
               {/* SECTION B: VERIFY-BEFORE-DECRYPT PIPELINE (Exam Coordinator Side) */}
               <div style={styles.phaseContainer}>
                 <div style={styles.phaseHeader}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', minWidth: 0 }}>
                     <span style={{ ...styles.phaseBadge, backgroundColor: '#d1fae5', color: '#047857', borderColor: '#a7f3d0' }}>
                       PATH B: VERIFY-BEFORE-DECRYPT &amp; PLAINTEXT RELEASE
                     </span>
@@ -453,8 +453,8 @@ export default function AlgorithmFlowDiagram({ isOpen, onClose }) {
 
                         <div style={styles.sequenceCard}>
                           <div style={styles.seqCardHeader}>
-                            <div>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <div style={{ minWidth: 0, flex: 1 }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                                 <span style={{ ...styles.phaseBadgeSmall, color: stg.phaseColor, backgroundColor: stg.phaseBg }}>
                                   {stg.phase}
                                 </span>
@@ -591,7 +591,8 @@ const styles = {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: '16px',
+    padding: 'max(10px, env(safe-area-inset-top, 0px)) 10px max(10px, env(safe-area-inset-bottom, 0px))',
+    boxSizing: 'border-box',
     overflowY: 'auto',
   },
   dialog: {
@@ -599,29 +600,32 @@ const styles = {
     borderRadius: '14px',
     width: '100%',
     maxWidth: '1060px',
-    maxHeight: 'min(92vh, 880px)',
+    maxHeight: 'min(92dvh, 880px)',
     display: 'flex',
     flexDirection: 'column',
     overflow: 'hidden',
+    boxSizing: 'border-box',
     boxShadow: '0 25px 50px -12px rgba(15, 23, 42, 0.25)',
     border: '1px solid #e2e8f0',
     margin: 'auto',
     animation: 'modalEnter 0.2s ease-out',
   },
   dialogHeader: {
-    padding: '16px 22px',
+    padding: 'clamp(12px, 3vw, 16px) clamp(12px, 3.5vw, 22px)',
     borderBottom: '1px solid #e2e8f0',
     backgroundColor: '#ffffff',
     display: 'flex',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
     gap: '12px',
     flexShrink: 0,
   },
   headerLeft: {
     display: 'flex',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: '12px',
+    minWidth: 0,
+    flex: 1,
   },
   headerIconBadge: {
     width: '42px',
@@ -674,10 +678,11 @@ const styles = {
     display: 'flex',
     alignItems: 'center',
     gap: '6px',
-    padding: '8px 22px',
+    padding: '8px clamp(12px, 3.5vw, 22px)',
     borderBottom: '1px solid #e2e8f0',
     backgroundColor: '#f8fafc',
     overflowX: 'auto',
+    WebkitOverflowScrolling: 'touch',
     flexShrink: 0,
   },
   tabBtn: {
@@ -705,8 +710,9 @@ const styles = {
 
   // Dialog Body
   dialogBody: {
-    padding: '20px 22px',
+    padding: 'clamp(12px, 3vw, 20px) clamp(12px, 3.5vw, 22px)',
     overflowY: 'auto',
+    overflowX: 'hidden',
     flex: '1 1 auto',
     WebkitOverflowScrolling: 'touch',
   },
@@ -740,14 +746,19 @@ const styles = {
   },
   legendItem: {
     display: 'flex',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: '6px',
+    minWidth: 0,
+    flex: '1 1 min(100%, 210px)',
+    overflowWrap: 'anywhere',
   },
   legendDot: {
     width: '8px',
     height: '8px',
     borderRadius: '50%',
     display: 'inline-block',
+    flexShrink: 0,
+    marginTop: '4px',
   },
   legendDivider: {
     color: '#cbd5e1',
@@ -772,6 +783,9 @@ const styles = {
     borderRadius: '9999px',
     border: '1px solid',
     letterSpacing: '0.04em',
+    maxWidth: '100%',
+    whiteSpace: 'normal',
+    lineHeight: 1.3,
   },
   phaseSubtext: {
     fontSize: '0.75rem',
@@ -779,7 +793,7 @@ const styles = {
   },
   cardsGrid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))',
     gap: '12px',
   },
   stageCard: {
@@ -866,15 +880,20 @@ const styles = {
   bridgeBadge: {
     display: 'inline-flex',
     alignItems: 'center',
+    justifyContent: 'center',
+    textAlign: 'center',
+    flexWrap: 'wrap',
     gap: '8px',
     padding: '6px 14px',
     backgroundColor: '#f8fafc',
     border: '1px solid #cbd5e1',
-    borderRadius: '9999px',
+    borderRadius: '14px',
     fontSize: '0.74rem',
     fontWeight: 700,
     color: '#334155',
     letterSpacing: '0.03em',
+    maxWidth: '100%',
+    boxSizing: 'border-box',
   },
 
   // Sequence Flow
@@ -913,16 +932,19 @@ const styles = {
   },
   sequenceCard: {
     flex: 1,
+    minWidth: 0,
     backgroundColor: '#ffffff',
     border: '1px solid #e2e8f0',
     borderRadius: '10px',
-    padding: '14px 18px',
+    padding: 'clamp(10px, 2.5vw, 14px) clamp(12px, 3vw, 18px)',
     boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)',
+    overflowWrap: 'anywhere',
   },
   seqCardHeader: {
     display: 'flex',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
+    gap: '8px',
     marginBottom: '8px',
   },
   phaseBadgeSmall: {
@@ -958,14 +980,16 @@ const styles = {
   // Invariants Grid
   invariantsGrid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))',
     gap: '16px',
   },
   invariantCard: {
     backgroundColor: '#ffffff',
     border: '1px solid #e2e8f0',
     borderRadius: '12px',
-    padding: '20px',
+    padding: 'clamp(14px, 3vw, 20px)',
+    minWidth: 0,
+    overflowWrap: 'anywhere',
     boxShadow: '0 2px 4px rgba(0, 0, 0, 0.04)',
     display: 'flex',
     flexDirection: 'column',
@@ -1045,13 +1069,14 @@ const styles = {
 
   // Footer
   dialogFooter: {
-    padding: '14px 22px',
+    padding: '12px clamp(12px, 3.5vw, 22px)',
     borderTop: '1px solid #e2e8f0',
     backgroundColor: '#f8fafc',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: '12px',
+    flexWrap: 'wrap',
+    gap: '10px 12px',
     flexShrink: 0,
   },
   footerInfo: {
