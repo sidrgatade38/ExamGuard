@@ -220,17 +220,48 @@ export function InstitutionBrandingProvider({ children }) {
     if (!newSettings) return;
 
     setBranding((prev) => {
+      const appLogoUrl = newSettings.applicationBranding?.logo_url ?? newSettings.application_logo_url ?? newSettings.app_logo_url ?? null;
+      const appFaviconUrl = newSettings.applicationBranding?.favicon_url ?? newSettings.application_favicon_url ?? appLogoUrl ?? null;
+      const paperLogoUrl = newSettings.questionPaperBranding?.logo_url ?? newSettings.question_paper_logo_url ?? newSettings.logo_url ?? null;
+
       const merged = {
         ...prev,
         ...newSettings,
         department_name: 'Department of Computer Engineering', // Fixed
-        logo_url: newSettings.logo_url || (newSettings.logo_storage_path ? prev.logo_url : null),
-        favicon_url: newSettings.favicon_url || newSettings.logo_url || null,
+        applicationBranding: {
+          ...(prev.applicationBranding || DEFAULT_BRANDING_STATE.applicationBranding),
+          ...(newSettings.applicationBranding || {}),
+          logo_url: appLogoUrl,
+          favicon_url: appFaviconUrl,
+          logo_version: newSettings.application_logo_version || newSettings.applicationBranding?.logo_version || prev.applicationBranding?.logo_version || 1,
+          branding_preferences: newSettings.application_branding_preferences || newSettings.branding_preferences || prev.applicationBranding?.branding_preferences || DEFAULT_BRANDING_STATE.applicationBranding.branding_preferences,
+        },
+        questionPaperBranding: {
+          ...(prev.questionPaperBranding || DEFAULT_BRANDING_STATE.questionPaperBranding),
+          ...(newSettings.questionPaperBranding || {}),
+          logo_url: paperLogoUrl,
+          college_name: newSettings.college_name ?? prev.questionPaperBranding?.college_name ?? '',
+          college_short_name: newSettings.college_short_name ?? prev.questionPaperBranding?.college_short_name ?? '',
+          education_society_name: newSettings.education_society_name ?? prev.questionPaperBranding?.education_society_name ?? '',
+          institute_code: newSettings.institute_code ?? prev.questionPaperBranding?.institute_code ?? '',
+          affiliated_university: newSettings.affiliated_university ?? prev.questionPaperBranding?.affiliated_university ?? '',
+          department_name: 'Department of Computer Engineering',
+          department_short_name: newSettings.department_short_name ?? prev.questionPaperBranding?.department_short_name ?? 'COMP',
+          examination_cell_name: newSettings.examination_cell_name ?? prev.questionPaperBranding?.examination_cell_name ?? 'Examination Cell',
+          formatted_address: newSettings.formatted_address ?? prev.questionPaperBranding?.formatted_address ?? '',
+          paper_header_preferences: newSettings.paper_header_preferences || prev.questionPaperBranding?.paper_header_preferences || DEFAULT_BRANDING_STATE.paper_header_preferences,
+          institutional_footer: newSettings.institutional_footer ?? prev.questionPaperBranding?.institutional_footer ?? '',
+        },
+        logo_url: paperLogoUrl,
+        app_logo_url: appLogoUrl,
+        application_logo_url: appLogoUrl,
+        question_paper_logo_url: paperLogoUrl,
+        favicon_url: appFaviconUrl,
       };
 
       lastFetchTimeRef.current = Date.now();
       updateDocumentTitle(merged);
-      updateFavicon(merged.applicationBranding?.favicon_url || merged.applicationBranding?.logo_url || merged.app_logo_url || null);
+      updateFavicon(appFaviconUrl);
       updateManifestAndIcons(merged);
 
       try {
@@ -247,17 +278,17 @@ export function InstitutionBrandingProvider({ children }) {
 
       return merged;
     });
-  }, [updateDocumentTitle, updateFavicon]);
+  }, [updateDocumentTitle, updateFavicon, updateManifestAndIcons]);
 
   // Initial load & Cross-Tab Synchronization
   useEffect(() => {
-    // Apply initial cached title/favicon
+    // Apply initial cached title/favicon strictly from Application Branding
     const cached = getInitialBranding();
     if (cached.college_short_name || cached.college_name) {
       updateDocumentTitle(cached);
-      updateFavicon(cached.favicon_url || cached.logo_url);
-      updateManifestAndIcons(cached);
     }
+    updateFavicon(cached.applicationBranding?.favicon_url || cached.applicationBranding?.logo_url || cached.app_logo_url || null);
+    updateManifestAndIcons(cached);
 
     // Silent background fetch to verify fresh configuration
     fetchBranding(true, false);
@@ -273,7 +304,8 @@ export function InstitutionBrandingProvider({ children }) {
             setBranding((current) => {
               const updated = { ...current, ...event.data.payload };
               updateDocumentTitle(updated);
-              updateFavicon(updated.favicon_url || updated.logo_url);
+              updateFavicon(updated.applicationBranding?.favicon_url || updated.applicationBranding?.logo_url || updated.app_logo_url || null);
+              updateManifestAndIcons(updated);
               try {
                 localStorage.setItem(CACHE_STORAGE_KEY, JSON.stringify(updated));
               } catch (_) {}

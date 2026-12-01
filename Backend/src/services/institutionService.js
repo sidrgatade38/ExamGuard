@@ -374,7 +374,7 @@ async function getPublicBranding() {
     // Structured separation
     applicationBranding: {
       logo_url: full.application_logo_url || null,
-      favicon_url: full.application_favicon_url || full.favicon_url || full.logo_url || null,
+      favicon_url: full.application_favicon_url || full.application_logo_url || null,
       logo_version: full.application_logo_version || 1,
       branding_preferences: full.application_branding_preferences || DEFAULT_INSTITUTION_SETTINGS.application_branding_preferences,
     },

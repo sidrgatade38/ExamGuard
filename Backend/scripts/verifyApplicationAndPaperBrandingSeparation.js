@@ -268,6 +268,7 @@ async function runSuite() {
       const res = await request('GET', '/api/institution/branding');
       assert(res.statusCode === 200, 'Public branding returns 200');
       assert(res.data.branding.applicationBranding.logo_url === null, 'Default application logo is null (uses ExamGuard Shield)');
+      assert(res.data.branding.applicationBranding.favicon_url === null, 'Application favicon is null when no app logo is set (never leaks college logo)');
       assert(Boolean(res.data.branding.questionPaperBranding.logo_url), 'Question paper college logo is preserved and present');
       assert(res.data.branding.questionPaperBranding.college_name === 'Saraswati College of Engineering', 'College name matches');
     }
@@ -371,6 +372,29 @@ async function runSuite() {
       assert(Buffer.isBuffer(pdfBuf), 'PDF buffer rendered');
       assert(pdfBuf.slice(0, 4).toString('ascii') === '%PDF', 'Valid PDF');
       assert(pdfBuf.length > 1000, 'Valid buffer length');
+
+      // Also verify inst-code-only branch (no university) and centered logo layout
+      const codeOnlySettings = {
+        ...longSettings,
+        logo_storage_path: null,
+        question_paper_logo_storage_path: 'question-papers/logos/college_logo_v1_existing.png',
+        paper_header_preferences: {
+          ...longSettings.paper_header_preferences,
+          showAffiliatedUniversity: false,
+          showInstituteCode: true,
+          logoAlignment: 'center',
+        },
+      };
+      const centeredPdfBuf = await pdfRendererService.renderQuestionPaperPDF({
+        metadata: {
+          title: 'END SEMESTER EXAMINATION',
+          subject: 'OPERATING SYSTEMS',
+          course: 'T.E. (Computer Engineering)',
+        },
+        sections: [],
+        institution: codeOnlySettings,
+      });
+      assert(Buffer.isBuffer(centeredPdfBuf) && centeredPdfBuf.slice(0, 4).toString('ascii') === '%PDF', 'Centered logo & institute-code-only PDF renders cleanly');
     }
 
     console.log(`\n======================================================================`);

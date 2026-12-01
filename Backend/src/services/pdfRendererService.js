@@ -117,7 +117,15 @@ async function renderQuestionPaperPDF(options = {}) {
 
   // Download/resolve logo buffer if logo is enabled
   let logoBuffer = null;
-  if (headerPrefs.showCollegeLogo !== false && (institution?.logo_storage_path || institution?.logo_buffer || institution?.logo_data_url)) {
+  if (
+    headerPrefs.showCollegeLogo !== false &&
+    (institution?.question_paper_logo_storage_path ||
+      institution?.logo_storage_path ||
+      institution?.question_paper_logo_buffer ||
+      institution?.logo_buffer ||
+      institution?.question_paper_logo_data_url ||
+      institution?.logo_data_url)
+  ) {
     logoBuffer = await resolveLogoBuffer(institution);
   }
 
@@ -190,7 +198,7 @@ async function renderQuestionPaperPDF(options = {}) {
         univCodeText = `Affiliated to ${String(institution.affiliated_university).trim()} | College Code: [${String(institution.institute_code).trim()}]`;
       } else if (hasUniversity) {
         univCodeText = `Affiliated to ${String(institution.affiliated_university).trim()}`;
-      } else if (hasCode) {
+      } else if (hasInstCode) {
         univCodeText = `College Code: [${String(institution.institute_code).trim()}]`;
       }
 
@@ -284,19 +292,22 @@ async function renderQuestionPaperPDF(options = {}) {
         doc.y = textEndY + 6;
       }
 
+      // Reset cursor X to leftMargin before centered course/subject header rows
+      doc.x = leftMargin;
+
       // 7. Course / Degree
       const course = metadata.course || 'T.E. (Computer Engineering)';
-      doc.fontSize(11).font('Helvetica-Bold').text(course, { width: contentWidth, align: 'center' });
+      doc.fontSize(11).font('Helvetica-Bold').fillColor('#0f172a').text(course, leftMargin, doc.y, { width: contentWidth, align: 'center' });
       doc.moveDown(0.2);
 
       // 8. Subject Name (Uppercase bold)
       const subjectTitle = (metadata.subject || metadata.title || 'EXAMINATION').toUpperCase();
-      doc.fontSize(12.5).font('Helvetica-Bold').text(subjectTitle, { width: contentWidth, align: 'center' });
+      doc.fontSize(12.5).font('Helvetica-Bold').text(subjectTitle, leftMargin, doc.y, { width: contentWidth, align: 'center' });
       doc.moveDown(0.2);
 
       // 9. Academic Pattern & Semester
       const patternText = `(${metadata.academicPattern || '2019 Pattern'}) (${metadata.semester || 'Semester - I'})`;
-      doc.fontSize(9.5).font('Helvetica').text(patternText, { width: contentWidth, align: 'center' });
+      doc.fontSize(9.5).font('Helvetica').text(patternText, leftMargin, doc.y, { width: contentWidth, align: 'center' });
 
       doc.moveDown(0.5);
 
@@ -453,12 +464,12 @@ function renderOptionalImage(doc, imageSource, leftMargin, contentWidth) {
  * Renders an individual numbered question with its subquestions (a, b, c), images, and right-aligned marks.
  */
 function renderQuestionItem(doc, question, leftMargin, rightMargin, contentWidth) {
-  const qNum = question.questionNumber || question.qNum || 1;
+  const qNum = question.questionNumber || question.qNum || question.number || 1;
   const qPrefix = `Q${qNum})`;
 
   if (Array.isArray(question.subquestions) && question.subquestions.length > 0) {
     question.subquestions.forEach((sub, subIdx) => {
-      const subPart = sub.part || sub.subPart || (subIdx === 0 ? 'a' : 'b');
+      const subPart = sub.part || sub.subPart || sub.label || (subIdx === 0 ? 'a' : 'b');
       const prefix = subIdx === 0 ? `${qPrefix}  ${subPart}) ` : `       ${subPart}) `;
       const marksText = `[${sub.marks}]`;
 
